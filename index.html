@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #121212; --card-bg: #1e1e1e; --primary: #ff4757; --primary-hover: #ff6b81;
-      --text: #ffffff; --text-dim: #a0a0a0; --border: #333333; --success: #2ed573; --energy: #f39c12;
+      --text: #ffffff; --text-dim: #a0a0a0; --border: #333333; --success: #2ed573; --energy: #f39c12; --watt: #38bdf8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { background-color: var(--bg); color: var(--text); padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); min-height: 100vh; }
@@ -52,6 +52,7 @@
     .badge-hyrox { background: #d35400; color: white; font-weight: bold; }
     .badge-sync { background: #252525; border: 1px solid #444; color: var(--text-dim); font-size: 0.7rem; }
     .badge-energy { background: rgba(243, 156, 18, 0.2); color: var(--energy); border: 1px solid var(--energy); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+    .badge-watt { background: rgba(56, 189, 248, 0.15); color: var(--watt); border: 1px solid var(--watt); padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: bold; }
     .timer-display { font-size: 1.5rem; font-weight: bold; text-align: center; color: var(--primary); margin: 10px 0; }
     .flex-row { display: flex; gap: 10px; }
     .modal { display: none; position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.8); z-index: 2000; padding: 20px; align-items: center; justify-content: center; }
@@ -62,10 +63,10 @@
     .accordion-content { display: none; background: #1a1a1a; padding: 12px; border-radius: 0 0 8px 8px; border: 1px solid var(--border); border-top: none; }
     .accordion-content.open { display: block; }
     .filter-btn-group { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding-bottom: 5px; }
-    .filter-btn { background: #2a2a2a; border: 1px solid var(--border); color: var(--text-dim); padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; cursor: pointer; whitespace: nowrap; }
+    .filter-btn { background: #2a2a2a; border: 1px solid var(--border); color: var(--text-dim); padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
     .filter-btn.active { background: var(--primary); color: white; font-weight: bold; border-color: var(--primary); }
-    .report-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.8rem; text-align: left; }
-    .report-table th, .report-table td { padding: 6px 8px; border-bottom: 1px solid #333; }
+    .report-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.78rem; text-align: left; }
+    .report-table th, .report-table td { padding: 6px 6px; border-bottom: 1px solid #333; vertical-align: middle; }
     .report-table th { color: var(--primary); background: #252525; }
     .edit-input { width: 55px; padding: 4px; font-size: 0.8rem; text-align: center; }
     .btn-icon { background: none; border: none; color: #ff3838; font-size: 1.1rem; cursor: pointer; padding: 0 4px; }
@@ -74,7 +75,7 @@
 <body>
 
   <header>
-    <h1>Gym Tracker <span class="app-version">v2.1</span></h1>
+    <h1>Gym Tracker <span class="app-version">v2.3</span></h1>
     <div class="header-badges">
       <span id="sync-status-badge" class="badge badge-sync">🟢 Klaar</span>
       <span id="active-session-badge" class="badge" style="display:none; background: var(--success); color: black;">Workout Actief</span>
@@ -91,14 +92,14 @@
         </div>
       </div>
       <!-- Knoppen voor Import & Garmin Koppeling -->
-<div style="display:flex; gap:10px; margin: 15px 0; flex-wrap: wrap;">
-  <button class="btn btn-primary" onclick="openWodImportModal()" style="background:#2563eb; color:white; padding:8px 14px; border-radius:6px; border:none; cursor:pointer;">
-    📋 Importeer WOD (GEM)
-  </button>
-  <button class="btn btn-secondary" onclick="openGarminModal()" style="background:#059669; color:white; padding:8px 14px; border-radius:6px; border:none; cursor:pointer;">
-    ⌚ Koppel Garmin Data
-  </button>
-</div>
+      <div style="display:flex; gap:10px; margin: 15px 0; flex-wrap: wrap;">
+        <button class="btn btn-primary" onclick="openWodImportModal()" style="background:#2563eb; color:white; padding:10px 14px; min-height:44px; border-radius:6px; border:none; cursor:pointer; flex:1;">
+          📋 Importeer WOD (GEM)
+        </button>
+        <button class="btn btn-secondary" onclick="openGarminModal()" style="background:#059669; color:white; padding:10px 14px; min-height:44px; border-radius:6px; border:none; cursor:pointer; flex:1;">
+          ⌚ Koppel Garmin Data
+        </button>
+      </div>
 
       <div id="active-session-view" style="display: none;">
         <!-- Sessie Header Card -->
@@ -179,7 +180,7 @@
     <div id="tab-reports" class="tab-content">
       <div class="card">
         <h3>Resultaten Bekijken</h3>
-        <button onclick="openGarminModal()" style="width:100%; background:#059669; color:white; padding:10px; border-radius:6px; border:none; cursor:pointer; margin: 10px 0; font-size:0.9rem; font-weight:600;">
+        <button onclick="openGarminModal()" style="width:100%; min-height:44px; background:#059669; color:white; padding:10px; border-radius:6px; border:none; cursor:pointer; margin: 10px 0; font-size:0.9rem; font-weight:600;">
           ⌚ Garmin data koppelen aan eerdere sessie
         </button>
         <div class="form-group" style="margin-top:10px;">
@@ -323,68 +324,69 @@
       </div>
     </div>
   </div>
+
   <!-- Modal: WOD Importeren -->
-<div id="wodModal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.6); align-items:center; justify-content:center;">
-  <div style="background:var(--bg-card, #fff); color:var(--text, #111); padding:20px; border-radius:10px; max-width:550px; width:92%; max-height:85vh; overflow-y:auto; box-shadow:0 10px 25px rgba(0,0,0,0.3);">
-    <h3 style="margin-top:0;">📋 WOD Tekst Importeren</h3>
-    <p style="font-size:0.85rem; color:#666;">Plak hier het tekstblok dat door de WOD Scanner GEM is gegenereerd:</p>
-    <textarea id="wodInputText" rows="10" style="width:100%; box-sizing:border-box; font-family:monospace; font-size:0.85rem; padding:10px; border:1px solid #ccc; border-radius:6px;" placeholder="- Run 400mtr&#10;- Wisseltijd press lap 30s&#10;- Wall Balls (70 reps, 6kg) press lap 3m..."></textarea>
-    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:15px;">
-      <button onclick="closeModal('wodModal')" style="padding:8px 14px; border:1px solid #ccc; background:none; border-radius:6px; cursor:pointer;">Annuleren</button>
-      <button onclick="processWodImport()" style="padding:8px 16px; background:#2563eb; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Aanmaken & Laden</button>
+  <div id="wodModal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.6); align-items:center; justify-content:center;">
+    <div style="background:var(--bg-card, #1e1e1e); color:var(--text, #fff); padding:20px; border-radius:10px; max-width:550px; width:92%; max-height:85vh; overflow-y:auto; box-shadow:0 10px 25px rgba(0,0,0,0.3); border:1px solid var(--border);">
+      <h3 style="margin-top:0;">📋 WOD Tekst Importeren</h3>
+      <p style="font-size:0.85rem; color:var(--text-dim); margin:6px 0 10px;">Plak hier het tekstblok dat door de WOD Scanner GEM is gegenereerd:</p>
+      <textarea id="wodInputText" rows="10" style="width:100%; box-sizing:border-box; font-family:monospace; font-size:0.85rem; padding:10px; border:1px solid var(--border); border-radius:6px;" placeholder="- Run 400mtr&#10;- Wisseltijd press lap 30s&#10;- Wall Balls (70 reps, 6kg) press lap 3m&#10;- Farmers Carry (200 mtr, 48 kg)..."></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:15px;">
+        <button onclick="closeModal('wodModal')" style="padding:10px 14px; min-height:44px; border:1px solid var(--border); background:none; color:var(--text); border-radius:6px; cursor:pointer;">Annuleren</button>
+        <button onclick="processWodImport()" style="padding:10px 16px; min-height:44px; background:#2563eb; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Aanmaken & Laden</button>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- Modal: Garmin Reconciliatie & Exception Handling -->
-<div id="garminModal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.6); align-items:center; justify-content:center;">
-  <div style="background:var(--bg-card, #fff); color:var(--text, #111); padding:20px; border-radius:10px; max-width:850px; width:95%; max-height:90vh; overflow-y:auto; box-shadow:0 10px 25px rgba(0,0,0,0.3);">
-    <h3 style="margin-top:0;">⌚ Garmin Data Matchen & Verifiëren</h3>
-    
-    <!-- Stap A: Plakken -->
-    <div id="garminPasteSection">
-      <!-- Workout Selector (verschijnt als er geen actieve sessie is) -->
-<div id="garminWorkoutSelectContainer" style="margin-bottom:12px; display:none;">
-  <label style="font-size:0.85rem; font-weight:bold; display:block; margin-bottom:4px;">Kies afgeronde workout:</label>
-  <select id="garminWorkoutSelect" style="width:100%; padding:8px; border-radius:6px; border:1px solid #ccc; font-size:0.85rem;">
-    <!-- Wordt dynamisch gevuld met recente workouts -->
-  </select>
-</div>
-      <p style="font-size:0.85rem; color:#666;">Kopieer en plak hier de volledige rondetabel uit Garmin Connect:</p>
-      <textarea id="garminRawInput" rows="6" style="width:100%; box-sizing:border-box; font-family:monospace; font-size:0.8rem; padding:10px; border:1px solid #ccc; border-radius:6px;" placeholder="1Overige10:01,30:01,3..."></textarea>
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
-        <button onclick="closeModal('garminModal')" style="padding:8px 14px; border:1px solid #ccc; background:none; border-radius:6px; cursor:pointer;">Annuleren</button>
-        <button onclick="analyzeGarminData()" style="padding:8px 16px; background:#059669; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Analyseer & Match Laps</button>
-      </div>
-    </div>
-
-    <!-- Stap B: Side-by-Side Exception Matcher -->
-    <div id="garminReconcileSection" style="display:none;">
-      <div id="reconcileAlertBox" style="margin-bottom:12px; padding:10px 14px; border-radius:6px; font-size:0.85rem; display:none;"></div>
+  <!-- Modal: Garmin Reconciliatie & Exception Handling -->
+  <div id="garminModal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.6); align-items:center; justify-content:center;">
+    <div style="background:var(--bg-card, #1e1e1e); color:var(--text, #fff); padding:20px; border-radius:10px; max-width:850px; width:95%; max-height:90vh; overflow-y:auto; box-shadow:0 10px 25px rgba(0,0,0,0.3); border:1px solid var(--border);">
+      <h3 style="margin-top:0;">⌚ Garmin Data Matchen & Verifiëren</h3>
       
-      <div style="max-height:50vh; overflow-y:auto; border:1px solid #eee; border-radius:6px; margin-bottom:15px;">
-        <table style="width:100%; border-collapse:collapse; font-size:0.85rem; text-align:left;">
-          <thead style="background:rgba(0,0,0,0.04); position:sticky; top:0;">
-            <tr>
-              <th style="padding:8px; border-bottom:1px solid #ddd;">Oefening (Gepland)</th>
-              <th style="padding:8px; border-bottom:1px solid #ddd;">Garmin Lap Data</th>
-              <th style="padding:8px; border-bottom:1px solid #ddd;">Status / Actie</th>
-            </tr>
-          </thead>
-          <tbody id="reconcileTableBody"></tbody>
-        </table>
+      <!-- Stap A: Plakken -->
+      <div id="garminPasteSection">
+        <!-- Workout Selector (verschijnt als er geen actieve sessie is) -->
+        <div id="garminWorkoutSelectContainer" style="margin-bottom:12px; display:none;">
+          <label style="font-size:0.85rem; font-weight:bold; display:block; margin-bottom:4px;">Kies afgeronde workout:</label>
+          <select id="garminWorkoutSelect" style="width:100%; padding:10px; border-radius:6px; border:1px solid var(--border); font-size:0.85rem;">
+            <!-- Wordt dynamisch gevuld met recente workouts -->
+          </select>
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-dim); margin:6px 0 10px;">Kopieer en plak hier de volledige rondetabel uit Garmin Connect:</p>
+        <textarea id="garminRawInput" rows="6" style="width:100%; box-sizing:border-box; font-family:monospace; font-size:0.8rem; padding:10px; border:1px solid var(--border); border-radius:6px;" placeholder="1Overige10:01,30:01,3..."></textarea>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+          <button onclick="closeModal('garminModal')" style="padding:10px 14px; min-height:44px; border:1px solid var(--border); background:none; color:var(--text); border-radius:6px; cursor:pointer;">Annuleren</button>
+          <button onclick="analyzeGarminData()" style="padding:10px 16px; min-height:44px; background:#059669; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Analyseer & Match Laps</button>
+        </div>
       </div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:15px; border-top:1px solid #eee; padding-top:12px;">
-        <button onclick="backToGarminPaste()" style="padding:7px 12px; border:1px solid #ccc; background:none; border-radius:6px; cursor:pointer; font-size:0.85rem;">← Opnieuw plakken</button>
-        <div style="display:flex; gap:10px;">
-          <button onclick="closeModal('garminModal')" style="padding:7px 12px; border:1px solid #ccc; background:none; border-radius:6px; cursor:pointer;">Annuleren</button>
-          <button onclick="saveReconciledData()" style="padding:8px 18px; background:#059669; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Bevestig & Update Logs</button>
+      <!-- Stap B: Side-by-Side Exception Matcher -->
+      <div id="garminReconcileSection" style="display:none;">
+        <div id="reconcileAlertBox" style="margin-bottom:12px; padding:10px 14px; border-radius:6px; font-size:0.85rem; display:none;"></div>
+        
+        <div style="max-height:50vh; overflow-y:auto; border:1px solid var(--border); border-radius:6px; margin-bottom:15px;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.85rem; text-align:left;">
+            <thead style="background:rgba(255,255,255,0.05); position:sticky; top:0;">
+              <tr>
+                <th style="padding:8px; border-bottom:1px solid var(--border);">Oefening (Gepland)</th>
+                <th style="padding:8px; border-bottom:1px solid var(--border);">Garmin Lap Data</th>
+                <th style="padding:8px; border-bottom:1px solid var(--border);">Status / Actie</th>
+              </tr>
+            </thead>
+            <tbody id="reconcileTableBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:15px; border-top:1px solid var(--border); padding-top:12px; flex-wrap:wrap; gap:10px;">
+          <button onclick="backToGarminPaste()" style="padding:10px 12px; min-height:44px; border:1px solid var(--border); background:none; color:var(--text); border-radius:6px; cursor:pointer; font-size:0.85rem;">← Opnieuw plakken</button>
+          <div style="display:flex; gap:10px;">
+            <button onclick="closeModal('garminModal')" style="padding:10px 12px; min-height:44px; border:1px solid var(--border); background:none; color:var(--text); border-radius:6px; cursor:pointer;">Annuleren</button>
+            <button onclick="saveReconciledData()" style="padding:10px 18px; min-height:44px; background:#059669; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Bevestig & Update Logs</button>
+          </div>
         </div>
       </div>
     </div>
   </div>
-</div>
 
   <script>
     const DEFAULT_GOOGLE_URL = '';
@@ -400,14 +402,13 @@
     let selectedExerciseForWorkout = null;
     let selectedDateFilter = '1m';
 
-      // NIEUWE CODE (houdt de datum vast in lokale tijd):
-function getLocalDateString(d) {
-  const dateObj = d || new Date();
-  const year = dateObj.getFullYear();
-  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const day = String(dateObj.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
+    function getLocalDateString(d) {
+      const dateObj = d || new Date();
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
     
     function safeParseFloat(val) {
       if (val === null || val === undefined || val === '') return 0;
@@ -415,6 +416,25 @@ function getLocalDateString(d) {
       const str = String(val).replace(',', '.').trim();
       const parsed = parseFloat(str);
       return isNaN(parsed) ? 0 : parsed;
+    }
+
+    // Fysiologische hulpfunctie voor Watt en Cardiovasculaire Efficiëntie (Watt/bpm)
+    function getPhysioMetrics(log) {
+      if (!log) return { watt: null, efficiency: null };
+      const kj = safeParseFloat(log.work_kj);
+      const sec = safeParseFloat(log.duration_sec);
+      const hr = safeParseFloat(log.avg_hr);
+
+      let watt = null;
+      let efficiency = null;
+
+      if (kj > 0 && sec > 0) {
+        watt = (kj * 1000) / sec;
+        if (hr > 0) {
+          efficiency = watt / hr;
+        }
+      }
+      return { watt: watt, efficiency: efficiency };
     }
 
     window.onload = function() {
@@ -451,7 +471,7 @@ function getLocalDateString(d) {
       try { populateReportExerciseSelect(); } catch(e){}
 
       setTimeout(function() {
-         downloadDataFromCloud(true);
+        downloadDataFromCloud(true);
       }, 500);
     };
 
@@ -485,7 +505,7 @@ function getLocalDateString(d) {
         else if (name.length > 3) form = 'P * K * 0.005'; 
         
         if (formulaInput.value === '' || formulaInput.value.startsWith('P *') || formulaInput.value.startsWith('(isMeters')) {
-           formulaInput.value = form;
+          formulaInput.value = form;
         }
       } catch(e) {}
     }
@@ -528,8 +548,8 @@ function getLocalDateString(d) {
       let active = profiles[0] || DEFAULT_PROFILES[0];
       const targetDate = new Date(dateStr);
       for(let i=0; i<profiles.length; i++) { 
-         let p = profiles[i];
-         if(new Date(p.date) <= targetDate) active = p; 
+        let p = profiles[i];
+        if(new Date(p.date) <= targetDate) active = p; 
       }
       return active || DEFAULT_PROFILES[0];
     }
@@ -584,7 +604,7 @@ function getLocalDateString(d) {
       });
       const merged = Array.from(map.values());
       if(merged.length>0 && merged[0].setNum) {
-          merged.sort(function(a, b) { return Number(a.id) - Number(b.id); });
+        merged.sort(function(a, b) { return Number(a.id) - Number(b.id); });
       }
       return merged;
     }
@@ -602,23 +622,21 @@ function getLocalDateString(d) {
       } catch(e){}
     }
 
-
-
-function startNewSession() {
-  try {
-    const now = new Date();
-    currentSession = { 
-        id: 'W-' + Date.now().toString().slice(-6), 
-        date: getLocalDateString(now), // <-- Gebruikt nu altijd je lokale datum
-        startTime: now.toTimeString().split(' ')[0].substring(0, 5), 
-        startTimestamp: now.getTime(), 
-        endTime: null 
-    };
-    localStorage.setItem('gt_current_session', JSON.stringify(currentSession));
-    selectedExerciseForWorkout = null;
-    checkActiveSession();
-  } catch(e){}
-}
+    function startNewSession() {
+      try {
+        const now = new Date();
+        currentSession = { 
+          id: 'W-' + Date.now().toString().slice(-6), 
+          date: getLocalDateString(now), 
+          startTime: now.toTimeString().split(' ')[0].substring(0, 5), 
+          startTimestamp: now.getTime(), 
+          endTime: null 
+        };
+        localStorage.setItem('gt_current_session', JSON.stringify(currentSession));
+        selectedExerciseForWorkout = null;
+        checkActiveSession();
+      } catch(e){}
+    }
 
     function checkActiveSession() {
       try {
@@ -684,7 +702,7 @@ function startNewSession() {
             totalKcal += safeParseFloat(l.energy_kcal); 
           });
           
-          exLogs.sort(function(a, b) { return (a.setNum || 0) - (b.setNum || 0); });
+          exLogs.sort(function(a, b) { return (a.setNum || a.setNumber || 0) - (b.setNum || b.setNumber || 0); });
 
           html += '<div class="accordion-header" onclick="toggleAccordion(&quot;cw-acc-' + exId + '&quot;)" style="margin-top:0; margin-bottom:8px;">' +
               '<div style="width:100%;"><div style="display:flex; justify-content:space-between;">' +
@@ -699,19 +717,20 @@ function startNewSession() {
           exLogs.forEach(function(l) {
             const w_kj = safeParseFloat(l.work_kj);
             const e_kcal = safeParseFloat(l.energy_kcal);
+            const safeId = "'" + l.id + "'";
             html += '<div style="font-size:0.85rem; margin-bottom:8px; border-bottom: 1px solid #2a2a2a; padding-bottom: 6px;">' +
                 '<div style="display:flex; justify-content:space-between;">' +
-                  '<strong>Set #' + (l.setNum||0) + '</strong>' +
+                  '<strong>Set #' + (l.setNum || l.setNumber || 0) + '</strong>' +
                   '<span style="font-size:0.7rem; color:var(--energy);">' +
                     '<span id="lbl-w-cw-' + l.id + '">' + w_kj.toFixed(1) + ' kJ</span> / ' +
                     '<span id="lbl-e-cw-' + l.id + '">' + e_kcal.toFixed(1) + ' kcal</span>' +
                   '</span>' +
                 '</div>' +
                 '<div style="display:flex; gap:6px; margin-top:4px; align-items:center;">' +
-                  '<input type="text" id="edit-p-cw-' + l.id + '" value="' + (l.primaryValue||'') + '" class="edit-input" placeholder="R/M" onchange="autoSaveCurrentWorkoutEdit(' + l.id + ')">' +
-                  '<input type="text" id="edit-w-cw-' + l.id + '" value="' + (l.weightValue||'') + '" class="edit-input" placeholder="KG" onchange="autoSaveCurrentWorkoutEdit(' + l.id + ')">' +
-                  '<input type="text" id="edit-e-cw-' + l.id + '" value="' + (l.extraValue||'') + '" class="edit-input" placeholder="E/Tijd" onchange="autoSaveCurrentWorkoutEdit(' + l.id + ')">' +
-                  '<button class="btn-icon" onclick="deleteCurrentWorkoutLog(' + l.id + ')">🗑️</button>' +
+                  '<input type="text" id="edit-p-cw-' + l.id + '" value="' + (l.primaryValue||'') + '" class="edit-input" placeholder="R/M" onchange="autoSaveCurrentWorkoutEdit(' + safeId + ')">' +
+                  '<input type="text" id="edit-w-cw-' + l.id + '" value="' + (l.weightValue||'') + '" class="edit-input" placeholder="KG" onchange="autoSaveCurrentWorkoutEdit(' + safeId + ')">' +
+                  '<input type="text" id="edit-e-cw-' + l.id + '" value="' + (l.extraValue||'') + '" class="edit-input" placeholder="E/Tijd" onchange="autoSaveCurrentWorkoutEdit(' + safeId + ')">' +
+                  '<button class="btn-icon" onclick="deleteCurrentWorkoutLog(' + safeId + ')">🗑️</button>' +
                 '</div>' +
               '</div>';
           });
@@ -724,7 +743,7 @@ function startNewSession() {
 
     function autoSaveCurrentWorkoutEdit(logId) {
       try {
-        let log = logs.find(function(l) { return l && l.id == logId; });
+        let log = logs.find(function(l) { return l && String(l.id) === String(logId); });
         if (log) {
           const pEl = document.getElementById('edit-p-cw-' + logId);
           const wEl = document.getElementById('edit-w-cw-' + logId);
@@ -748,7 +767,7 @@ function startNewSession() {
 
     function deleteCurrentWorkoutLog(logId) {
       if (confirm('Wil je deze set verwijderen uit je huidige sessie?')) {
-        logs = logs.filter(function(l) { return l && l.id != logId; });
+        logs = logs.filter(function(l) { return l && String(l.id) !== String(logId); });
         localStorage.setItem('gt_logs', JSON.stringify(logs));
         renderCurrentWorkoutLogs();
       }
@@ -799,7 +818,7 @@ function startNewSession() {
         if (!query) { suggestions.style.display = 'none'; return; }
         
         const filtered = exercises.filter(function(ex) { 
-            return ex && ex.name && ex.name.toLowerCase().includes(query); 
+          return ex && ex.name && ex.name.toLowerCase().includes(query); 
         });
         
         if (filtered.length === 0) { suggestions.style.display = 'none'; return; }
@@ -833,7 +852,6 @@ function startNewSession() {
         const nameEl = document.getElementById('selected-ex-name');
         if(nameEl) nameEl.innerText = (ex.icon ? ex.icon + ' ' : '') + ex.name;
 
-        // PR BEREKENING: Laad historie voor 1, 5, 10 en 15 reps (laatste 3 maanden)
         const contextBox = document.getElementById('ex-context-box');
         if (contextBox) {
           const cutOffDate = new Date();
@@ -970,13 +988,13 @@ function startNewSession() {
     }
 
     function cancelActiveExercise() {
-        const cardEl = document.getElementById('active-exercise-card');
-        if(cardEl) cardEl.style.display = 'none';
-        
-        const searchCard = document.getElementById('search-exercise-card');
-        if(searchCard) searchCard.style.display = 'block';
+      const cardEl = document.getElementById('active-exercise-card');
+      if(cardEl) cardEl.style.display = 'none';
+      
+      const searchCard = document.getElementById('search-exercise-card');
+      if(searchCard) searchCard.style.display = 'block';
 
-        selectedExerciseForWorkout = null;
+      selectedExerciseForWorkout = null;
     }
 
     function deleteSession(workoutId) {
@@ -988,14 +1006,14 @@ function startNewSession() {
     }
 
     function deleteSingleLog(logId) {
-      logs = logs.filter(function(l) { return l && l.id != logId; });
+      logs = logs.filter(function(l) { return l && String(l.id) !== String(logId); });
       localStorage.setItem('gt_logs', JSON.stringify(logs));
       renderReports(); uploadDataToCloud(true);
     }
 
     function autoSaveLogEdit(logId) {
       try {
-        let log = logs.find(function(l) { return l && l.id == logId; });
+        let log = logs.find(function(l) { return l && String(l.id) === String(logId); });
         if (log) {
           const pEl = document.getElementById('edit-p-' + logId);
           const wEl = document.getElementById('edit-w-' + logId);
@@ -1008,10 +1026,7 @@ function startNewSession() {
           localStorage.setItem('gt_logs', JSON.stringify(logs));
           uploadDataToCloud(true);
 
-          const lblW = document.getElementById('lbl-w-' + logId);
-          const lblE = document.getElementById('lbl-e-' + logId);
-          if(lblW) lblW.innerText = safeParseFloat(log.work_kj).toFixed(1) + ' kJ';
-          if(lblE) lblE.innerText = safeParseFloat(log.energy_kcal).toFixed(1) + ' kcal';
+          renderReports();
         }
       } catch(e){}
     }
@@ -1060,9 +1075,9 @@ function startNewSession() {
     }
 
     function closeNewExerciseModal() {
-        const mEl = document.getElementById('new-ex-modal');
-        if(mEl) mEl.style.display = 'none';
-        editingExerciseId = null;
+      const mEl = document.getElementById('new-ex-modal');
+      if(mEl) mEl.style.display = 'none';
+      editingExerciseId = null;
     }
 
     function saveNewExercise() {
@@ -1093,10 +1108,10 @@ function startNewSession() {
         };
 
         if (editingExerciseId) {
-           const idx = exercises.findIndex(function(e) { return e && e.id === editingExerciseId; });
-           if(idx !== -1) exercises[idx] = exData;
+          const idx = exercises.findIndex(function(e) { return e && e.id === editingExerciseId; });
+          if(idx !== -1) exercises[idx] = exData;
         } else {
-           exercises.push(exData);
+          exercises.push(exData);
         }
 
         localStorage.setItem('gt_exercises', JSON.stringify(exercises));
@@ -1124,10 +1139,10 @@ function startNewSession() {
         container.innerHTML = '';
 
         let filtered = exercises.filter(function(e) {
-            return e && e.name && e.name.toLowerCase().includes(query);
+          return e && e.name && e.name.toLowerCase().includes(query);
         });
         if (activeCatFilter !== 'all') {
-           filtered = filtered.filter(function(e) { return e && (e.category || 'overig') === activeCatFilter; });
+          filtered = filtered.filter(function(e) { return e && (e.category || 'overig') === activeCatFilter; });
         }
 
         filtered.forEach(function(ex) {
@@ -1179,8 +1194,8 @@ function startNewSession() {
     }
 
     function toggleAccordion(id) {
-        const el = document.getElementById(id);
-        if(el) el.classList.toggle('open');
+      const el = document.getElementById(id);
+      if(el) el.classList.toggle('open');
     }
 
     function renderReports() {
@@ -1192,8 +1207,8 @@ function startNewSession() {
         container.innerHTML = '';
 
         if (logs.length === 0) {
-            container.innerHTML = '<div style="text-align:center; padding:20px;">Geen workouts gevonden.</div>';
-            return;
+          container.innerHTML = '<div style="text-align:center; padding:20px;">Geen workouts gevonden.</div>';
+          return;
         }
 
         let cutOff = new Date();
@@ -1205,8 +1220,8 @@ function startNewSession() {
 
         const fLogs = logs.filter(function(l) { return l && l.date && new Date(l.date) >= cutOff; });
         if (fLogs.length === 0) {
-            container.innerHTML = '<div style="text-align:center; color:var(--text-dim); padding:20px;">Geen data gevonden in deze periode.</div>';
-            return;
+          container.innerHTML = '<div style="text-align:center; color:var(--text-dim); padding:20px;">Geen data gevonden in deze periode.</div>';
+          return;
         }
 
         let total_period_kj = 0, total_period_kcal = 0;
@@ -1228,26 +1243,54 @@ function startNewSession() {
             const sLogs = grouped[wId];
             if(!sLogs || sLogs.length===0) return;
             let sess_kj = 0, sess_kcal = 0;
+            let wattSum = 0, wattCount = 0;
+            let effSum = 0, effCount = 0;
+
             sLogs.forEach(function(l) { 
               sess_kj += safeParseFloat(l.work_kj); 
               sess_kcal += safeParseFloat(l.energy_kcal); 
+              const pm = getPhysioMetrics(l);
+              if (pm.watt !== null) { wattSum += pm.watt; wattCount++; }
+              if (pm.efficiency !== null) { effSum += pm.efficiency; effCount++; }
             });
+
+            const avgSessWatt = wattCount > 0 ? Math.round(wattSum / wattCount) : null;
+            const avgSessEff = effCount > 0 ? (effSum / effCount).toFixed(2) : null;
+            const sessWattBadge = avgSessWatt !== null
+              ? ' <span class="badge-watt">⚡ ' + avgSessWatt + ' W' + (avgSessEff ? ' | ' + avgSessEff + ' W/bpm' : '') + '</span>'
+              : '';
 
             const header = document.createElement('div'); header.className = 'accordion-header'; header.onclick = function() { toggleAccordion('acc-' + wId); };
             header.innerHTML = '<div style="width:100%;"><div style="display:flex; justify-content:space-between;"><span>Sessie ' + wId + '</span> <span>▼</span></div>' +
-              '<div style="font-size:0.75rem; color:var(--text-dim); font-weight:normal; margin-top:2px;">' + (sLogs[0].date||'') + ' | ' + sLogs.length + ' sets <span class="badge badge-energy" style="float:right;">' + sess_kj.toFixed(0) + ' kJ | ' + sess_kcal.toFixed(0) + ' kcal</span></div></div>';
+              '<div style="font-size:0.75rem; color:var(--text-dim); font-weight:normal; margin-top:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">' +
+                '<span>' + (sLogs[0].date||'') + ' | ' + sLogs.length + ' sets</span>' +
+                '<div>' + sessWattBadge + ' <span class="badge badge-energy">' + sess_kj.toFixed(0) + ' kJ | ' + sess_kcal.toFixed(0) + ' kcal</span></div>' +
+              '</div></div>';
+
             const content = document.createElement('div'); content.className = 'accordion-content'; content.id = 'acc-' + wId;
             let html = '';
             sLogs.forEach(function(l) {
               const w_kj = safeParseFloat(l.work_kj);
               const e_kcal = safeParseFloat(l.energy_kcal);
+              const pm = getPhysioMetrics(l);
+              const safeId = "'" + l.id + "'";
+
+              let physioBadgeHtml = '';
+              if (pm.watt !== null) {
+                physioBadgeHtml = '<span style="color:var(--watt); font-weight:bold; margin-left:6px;">• ' + Math.round(pm.watt) + ' W' +
+                  (pm.efficiency !== null ? ' (' + pm.efficiency.toFixed(2) + ' W/bpm)' : '') + '</span>';
+              }
+
               html += '<div style="font-size:0.85rem; margin-bottom:8px; border-bottom: 1px solid #2a2a2a; padding-bottom: 6px;">' +
-                '<div style="display:flex; justify-content:space-between;"><strong>' + (l.exerciseName||'Onbekend') + '</strong> <span style="font-size:0.7rem; color:var(--energy);"><span id="lbl-w-' + l.id + '">' + w_kj.toFixed(1) + ' kJ</span> / <span id="lbl-e-' + l.id + '">' + e_kcal.toFixed(1) + ' kcal</span></span></div>' +
+                '<div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px;">' +
+                  '<strong>' + (l.exerciseName||'Onbekend') + '</strong>' +
+                  '<span style="font-size:0.72rem; color:var(--energy);"><span id="lbl-w-' + l.id + '">' + w_kj.toFixed(1) + ' kJ</span> / <span id="lbl-e-' + l.id + '">' + e_kcal.toFixed(1) + ' kcal</span>' + physioBadgeHtml + '</span>' +
+                '</div>' +
                 '<div style="display:flex; gap:6px; margin-top:4px; align-items:center;">' +
-                  '<input type="text" id="edit-p-' + l.id + '" value="' + (l.primaryValue||'') + '" class="edit-input" placeholder="R/M" onchange="autoSaveLogEdit(' + l.id + ')">' +
-                  '<input type="text" id="edit-w-' + l.id + '" value="' + (l.weightValue||'') + '" class="edit-input" placeholder="KG" onchange="autoSaveLogEdit(' + l.id + ')">' +
-                  '<input type="text" id="edit-e-' + l.id + '" value="' + (l.extraValue||'') + '" class="edit-input" placeholder="E / Tijd" onchange="autoSaveLogEdit(' + l.id + ')">' +
-                  '<button class="btn-icon" onclick="deleteSingleLog(' + l.id + ')">🗑️</button>' +
+                  '<input type="text" id="edit-p-' + l.id + '" value="' + (l.primaryValue||'') + '" class="edit-input" placeholder="R/M" onchange="autoSaveLogEdit(' + safeId + ')">' +
+                  '<input type="text" id="edit-w-' + l.id + '" value="' + (l.weightValue||'') + '" class="edit-input" placeholder="KG" onchange="autoSaveLogEdit(' + safeId + ')">' +
+                  '<input type="text" id="edit-e-' + l.id + '" value="' + (l.extraValue||'') + '" class="edit-input" style="width:110px;" placeholder="E / Tijd" onchange="autoSaveLogEdit(' + safeId + ')">' +
+                  '<button class="btn-icon" onclick="deleteSingleLog(' + safeId + ')">🗑️</button>' +
                 '</div></div>';
             });
             html += '<button class="btn btn-danger" style="margin-top:10px; padding:6px; font-size:0.8rem;" onclick="deleteSession(\'' + wId + '\')">Sessie Wissen</button>';
@@ -1271,15 +1314,20 @@ function startNewSession() {
             '<p style="font-size:0.8rem; color:var(--text-dim); margin-bottom:10px;">Totaal voor deze oefening: <strong style="color:var(--energy);">' + ex_kj.toFixed(0) + ' kJ / ' + ex_kcal.toFixed(0) + ' kcal</strong></p>';
 
           if(eLogs.length>0) {
-              reportHtml += '<table class="report-table"><thead><tr><th>Set</th><th>Reps/M</th><th>KG/St</th><th>Arbeid/Energie</th></tr></thead><tbody>';
-              eLogs.forEach(function(l) {
-                  const w_kj = safeParseFloat(l.work_kj);
-                  const e_kcal = safeParseFloat(l.energy_kcal);
-                  reportHtml += '<tr><td>' + (l.date||'').substring(5) + '<br>#' + (l.setNum||0) + '</td><td>' + (l.primaryValue||'-') + '</td><td>' + (l.weightValue||'BW') + '</td><td style="color:var(--energy); font-weight:bold;">' + w_kj.toFixed(0) + ' kJ<br>' + e_kcal.toFixed(0) + ' kcal</td></tr>';
-              });
-              reportHtml += '</tbody></table>';
+            reportHtml += '<table class="report-table"><thead><tr><th>Set</th><th>Reps/M</th><th>KG/St</th><th>Arbeid</th><th>Watt / Eff.</th></tr></thead><tbody>';
+            eLogs.forEach(function(l) {
+              const w_kj = safeParseFloat(l.work_kj);
+              const e_kcal = safeParseFloat(l.energy_kcal);
+              const pm = getPhysioMetrics(l);
+              const wattCell = pm.watt !== null
+                ? '<strong style="color:var(--watt);">' + Math.round(pm.watt) + ' W</strong>' + (pm.efficiency !== null ? '<br><span style="font-size:0.7rem; color:var(--text-dim);">' + pm.efficiency.toFixed(2) + ' W/bpm</span>' : '')
+                : '<span style="color:var(--text-dim);">-</span>';
+
+              reportHtml += '<tr><td>' + (l.date||'').substring(5) + '<br>#' + (l.setNum||l.setNumber||0) + '</td><td>' + (l.primaryValue||'-') + '</td><td>' + (l.weightValue||'BW') + '</td><td style="color:var(--energy); font-weight:bold;">' + w_kj.toFixed(0) + ' kJ<br><span style="font-size:0.7rem; font-weight:normal;">' + e_kcal.toFixed(0) + ' kcal</span></td><td>' + wattCell + '</td></tr>';
+            });
+            reportHtml += '</tbody></table>';
           } else {
-              reportHtml += '<div style="color:var(--text-dim);font-size:0.85rem;">Geen data in deze periode.</div>';
+            reportHtml += '<div style="color:var(--text-dim);font-size:0.85rem;">Geen data in deze periode.</div>';
           }
           card.innerHTML = reportHtml;
           container.appendChild(card);
@@ -1290,22 +1338,44 @@ function startNewSession() {
           hyroxStations.forEach(function(st) {
             let stLogs = fLogs.filter(function(l) { return l && l.exerciseId === st.id; }).reverse();
             let st_kj = 0, st_kcal = 0;
+            let stWattSum = 0, stWattCount = 0;
+
             stLogs.forEach(function(l) { 
               st_kj += safeParseFloat(l.work_kj); 
               st_kcal += safeParseFloat(l.energy_kcal); 
+              const pm = getPhysioMetrics(l);
+              if (pm.watt !== null) { stWattSum += pm.watt; stWattCount++; }
             });
+
+            const avgStWatt = stWattCount > 0 ? Math.round(stWattSum / stWattCount) : null;
+            const stWattBadge = avgStWatt !== null ? ' <span class="badge-watt">⚡ gem. ' + avgStWatt + ' W</span>' : '';
 
             const header = document.createElement('div'); header.className = 'accordion-header'; header.onclick = function() { toggleAccordion('acc-hyrox-' + st.id); };
             header.innerHTML = '<div style="width:100%;"><div style="display:flex; justify-content:space-between;"><span>' + (st.icon || '') + ' ' + (st.name||'') + '</span> <span>▼</span></div>' +
-              '<div style="font-size:0.75rem; color:var(--text-dim); font-weight:normal; margin-top:2px;">' + (st.target || '') + ' | ' + stLogs.length + ' resultaten <span class="badge badge-energy" style="float:right;">' + st_kj.toFixed(0) + ' kJ | ' + st_kcal.toFixed(0) + ' kcal</span></div></div>';
+              '<div style="font-size:0.75rem; color:var(--text-dim); font-weight:normal; margin-top:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">' +
+                '<span>' + (st.target || '') + ' | ' + stLogs.length + ' res.</span>' +
+                '<div>' + stWattBadge + ' <span class="badge badge-energy">' + st_kj.toFixed(0) + ' kJ | ' + st_kcal.toFixed(0) + ' kcal</span></div>' +
+              '</div></div>';
 
             const content = document.createElement('div'); content.className = 'accordion-content'; content.id = 'acc-hyrox-' + st.id;
 
             if (stLogs.length > 0) {
-              let html = '<table class="report-table"><thead><tr><th>Datum</th><th>Afstand/Reps</th><th>KG/Stand</th><th>Tijd/Extra</th><th>Arbeid</th></tr></thead><tbody>';
+              let html = '<table class="report-table"><thead><tr><th>Datum</th><th>Afst/Reps</th><th>KG/St</th><th>Tijd / HR</th><th>Arbeid</th><th>Watt / Eff.</th></tr></thead><tbody>';
               stLogs.forEach(function(l) {
                 const w_kj = safeParseFloat(l.work_kj);
-                html += '<tr><td>' + (l.date||'').substring(5) + '</td><td>' + (l.primaryValue || '-') + '</td><td>' + (l.weightValue ? l.weightValue + (st.volume === 'hyrox_erg' ? ' (st)' : ' kg') : 'BW') + '</td><td><strong>' + (l.extraValue || '-') + '</strong></td><td style="color:var(--energy); font-weight:bold;">' + w_kj.toFixed(0) + ' kJ</td></tr>';
+                const pm = getPhysioMetrics(l);
+                const wattCell = pm.watt !== null
+                  ? '<strong style="color:var(--watt);">' + Math.round(pm.watt) + ' W</strong>' + (pm.efficiency !== null ? '<br><span style="font-size:0.7rem; color:var(--text-dim);">' + pm.efficiency.toFixed(2) + ' W/bpm</span>' : '')
+                  : '<span style="color:var(--text-dim);">-</span>';
+
+                html += '<tr>' +
+                  '<td>' + (l.date||'').substring(5) + '</td>' +
+                  '<td>' + (l.primaryValue || '-') + '</td>' +
+                  '<td>' + (l.weightValue ? l.weightValue + (st.volume === 'hyrox_erg' ? ' (st)' : ' kg') : 'BW') + '</td>' +
+                  '<td><strong>' + (l.extraValue || '-') + '</strong></td>' +
+                  '<td style="color:var(--energy); font-weight:bold;">' + w_kj.toFixed(0) + ' kJ</td>' +
+                  '<td>' + wattCell + '</td>' +
+                '</tr>';
               });
               html += '</tbody></table>';
               content.innerHTML = html;
@@ -1374,10 +1444,10 @@ function startNewSession() {
           const text = await res.text();
           let result;
           try {
-             result = JSON.parse(text);
+            result = JSON.parse(text);
           } catch(e) {
-             console.error("Fout met payload text:", text);
-             throw new Error("Ongeldige JSON (meestal permissie of login redirect).");
+            console.error("Fout met payload text:", text);
+            throw new Error("Ongeldige JSON (meestal permissie of login redirect).");
           }
 
           if (result.status !== 'success') {
@@ -1423,10 +1493,10 @@ function startNewSession() {
           const text = await res.text();
           let data;
           try {
-             data = JSON.parse(text);
+            data = JSON.parse(text);
           } catch(e) {
-             console.error("Download payload fout:", text);
-             throw new Error("Geen geldige data ontvangen (controleer publicatie).");
+            console.error("Download payload fout:", text);
+            throw new Error("Geen geldige data ontvangen (controleer publicatie).");
           }
           if (data.status !== 'success') {
             throw new Error(data.message || 'Apps Script gaf een fout terug.');
@@ -1455,401 +1525,395 @@ function startNewSession() {
     }
 
     function clearAllData() { if (confirm('Alle lokale data wissen?')) { localStorage.clear(); location.reload(); } }
-/* ==========================================================================
-   WOD IMPORT & GARMIN RECONCILIATION LOGICA
-   ========================================================================== */
 
-let parsedGarminLaps = [];
-let reconciledMatches = [];
+    /* ==========================================================================
+       WOD IMPORT & GARMIN RECONCILIATION LOGICA
+       ========================================================================== */
 
-function openWodImportModal() {
-  document.getElementById('wodInputText').value = '';
-  document.getElementById('wodModal').style.display = 'flex';
-}
+    let parsedGarminLaps = [];
+    let reconciledMatches = [];
 
-/* 1. SLIMME MODAL OPENER: HERKENT ACTIEVE OF AFGERONDE TRAINING */
-function openGarminModal(specificWorkoutId = null) {
-  document.getElementById('garminRawInput').value = '';
-  document.getElementById('garminPasteSection').style.display = 'block';
-  document.getElementById('garminReconcileSection').style.display = 'none';
-
-  const selectContainer = document.getElementById('garminWorkoutSelectContainer');
-  const selectElem = document.getElementById('garminWorkoutSelect');
-  const curSession = JSON.parse(localStorage.getItem('gt_current_session') || '{}');
-
-  // Als er een actieve sessie is en geen specifieke ID meegegeven, gebruik die direct
-  if (curSession && curSession.id && !specificWorkoutId) {
-    selectContainer.style.display = 'none';
-    window.selectedGarminWorkoutId = curSession.id;
-  } else {
-    // Geen actieve sessie: toon dropdown met unieke afgeronde workouts uit de logs
-    selectContainer.style.display = 'block';
-    selectElem.innerHTML = '';
-
-    // Haal unieke workouts op uit logs, gesorteerd van nieuw naar oud
-    const workoutMap = new Map();
-    logs.forEach(l => {
-      if (l.workoutId && !workoutMap.has(l.workoutId)) {
-        workoutMap.set(l.workoutId, { id: l.workoutId, date: l.date, firstEx: l.exerciseName });
-      }
-    });
-
-    const workoutList = Array.from(workoutMap.values()).reverse();
-
-    if (workoutList.length === 0) {
-      alert("Geen workouts gevonden in de historie.");
-      return;
+    function openWodImportModal() {
+      document.getElementById('wodInputText').value = '';
+      document.getElementById('wodModal').style.display = 'flex';
     }
 
-    workoutList.forEach(w => {
-      const opt = document.createElement('option');
-      opt.value = w.id;
-      opt.textContent = `${w.date} - ${w.firstEx} (${w.id})`;
-      if (specificWorkoutId && w.id === specificWorkoutId) opt.selected = true;
-      selectElem.appendChild(opt);
-    });
+    /* 1. SLIMME MODAL OPENER: HERKENT ACTIEVE OF AFGERONDE TRAINING */
+    function openGarminModal(specificWorkoutId = null) {
+      document.getElementById('garminRawInput').value = '';
+      document.getElementById('garminPasteSection').style.display = 'block';
+      document.getElementById('garminReconcileSection').style.display = 'none';
 
-    window.selectedGarminWorkoutId = selectElem.value;
-    selectElem.onchange = (e) => { window.selectedGarminWorkoutId = e.target.value; };
-  }
+      const selectContainer = document.getElementById('garminWorkoutSelectContainer');
+      const selectElem = document.getElementById('garminWorkoutSelect');
+      const curSession = JSON.parse(localStorage.getItem('gt_current_session') || '{}');
 
-  document.getElementById('garminModal').style.display = 'flex';
-}
+      if (curSession && curSession.id && !specificWorkoutId) {
+        selectContainer.style.display = 'none';
+        window.selectedGarminWorkoutId = curSession.id;
+      } else {
+        selectContainer.style.display = 'block';
+        selectElem.innerHTML = '';
 
-function closeModal(id) {
-  document.getElementById(id).style.display = 'none';
-}
+        const workoutMap = new Map();
+        logs.forEach(l => {
+          if (l.workoutId && !workoutMap.has(l.workoutId)) {
+            workoutMap.set(l.workoutId, { id: l.workoutId, date: l.date, firstEx: l.exerciseName });
+          }
+        });
 
-/* 1. WOD TEKST PARSEN NAAR ACTIEVE SESSIE & SETS */
-function processWodImport() {
-  const rawText = document.getElementById('wodInputText').value.trim();
-  if (!rawText) return alert("Plak eerst de WOD tekst.");
+        const workoutList = Array.from(workoutMap.values()).reverse();
 
-  const lines = rawText.split('\n');
-  const now = new Date();
-  const workoutId = 'W-' + Date.now().toString().slice(-6);
-  const workoutDate = typeof getLocalDateString === 'function' ? getLocalDateString(now) : now.toISOString().slice(0, 10);
+        if (workoutList.length === 0) {
+          alert("Geen workouts gevonden in de historie.");
+          return;
+        }
 
-  const newSession = {
-    id: workoutId,
-    date: workoutDate,
-    startTime: now.toTimeString().substring(0, 5),
-    startTimestamp: now.getTime(),
-    endTime: null,
-    note: lines[0].replace(/^[#\s-]+/, '').trim() || 'Hyrox WOD'
-  };
+        workoutList.forEach(w => {
+          const opt = document.createElement('option');
+          opt.value = w.id;
+          opt.textContent = `${w.date} - ${w.firstEx} (${w.id})`;
+          if (specificWorkoutId && w.id === specificWorkoutId) opt.selected = true;
+          selectElem.appendChild(opt);
+        });
 
-  let importedLogs = [];
-  let setIndex = 1;
-
-  lines.forEach(line => {
-    let clean = line.trim();
-    if (!clean.startsWith('-')) return;
-    clean = clean.replace(/^-\s*/, '');
-
-    // Sla wisseltijden over voor de sets-array
-    if (/wisseltijd|rust|rest/i.test(clean)) return;
-
-    let exMatch = null;
-    let pVal = '';
-    let wVal = 'BW';
-
-    // Regex variant A: Herhalingen en gewicht "(70 reps, 6kg)"
-    const repWeightMatch = clean.match(/(.+?)\s*\((?:(\d+)\s*reps?)?(?:[,\s]*(\d+(?:[.,]\d+)?)\s*kg)?\)/i);
-    // Regex variant B: Afstand en optioneel gewicht "Walking Lunges (20kg) 70mtr" of "Run 400mtr"
-    const distMatch = clean.match(/(.+?)(?:\s*\((?:(\d+(?:[.,]\d+)?)\s*kg)?\))?\s+(\d+)\s*(?:mtr|m)/i);
-
-    if (repWeightMatch) {
-      const rawName = repWeightMatch[1].trim();
-      pVal = repWeightMatch[2] || '1';
-      wVal = repWeightMatch[3] ? repWeightMatch[3].replace(',', '.') : 'BW';
-      exMatch = findExerciseByName(rawName);
-    } else if (distMatch) {
-      const rawName = distMatch[1].trim();
-      wVal = distMatch[2] ? distMatch[2].replace(',', '.') : 'BW';
-      pVal = distMatch[3] + 'm';
-      exMatch = findExerciseByName(rawName);
-    } else {
-      exMatch = findExerciseByName(clean);
-      pVal = '1';
-    }
-
-    const logEntry = {
-      id: 'log-' + Date.now() + '-' + setIndex,
-      workoutId: workoutId,
-      date: workoutDate,
-      exerciseId: exMatch ? exMatch.id : 'custom',
-      exerciseName: exMatch ? exMatch.name : clean.split('press')[0].trim(),
-      setNumber: setIndex++,
-      primaryValue: pVal,
-      weightValue: wVal,
-      extraValue: '',
-      work_kj: 0,
-      energy_kcal: 0
-    };
-
-    const calculated = typeof calculateEnergyForLog === 'function' ? calculateEnergyForLog(logEntry) : logEntry;
-    importedLogs.push(calculated);
-    logs.push(calculated);
-  });
-
-  if (importedLogs.length === 0) {
-    return alert("Geen geldige oefeningen gevonden in het tekstblok.");
-  }
-
-  localStorage.setItem('gt_logs', JSON.stringify(logs));
-  localStorage.setItem('gt_current_session', JSON.stringify(newSession));
-  
-  if (typeof uploadDataToCloud === 'function') uploadDataToCloud(false);
-  closeModal('wodModal');
-  alert(`Succes! WOD geladen met ${importedLogs.length} oefeningen.`);
-  location.reload();
-}
-
-/* Zoekhelper voor oefeningnamen */
-function findExerciseByName(rawName) {
-  const norm = rawName.toLowerCase();
-  return exercises.find(e => e.name.toLowerCase() === norm) ||
-         exercises.find(e => norm.includes(e.name.toLowerCase()) || e.name.toLowerCase().includes(norm)) ||
-         null;
-}
-
-/* 2. GARMIN CONNECT EXPORT / PLAK PARSER */
-function parseGarminRawString(text) {
-  const laps = [];
-  const splits = text.split(/-{3,}/);
-
-  splits.forEach(chunk => {
-    const trimmed = chunk.trim();
-    if (!trimmed) return;
-
-    // Herkent zowel de aaneengesloten rij-string als rijen met tabs/spaties
-    const m = trimmed.match(/(\d+)\s*Overige\s*(?:\d+|\d+\s*-\s*\d+)?\s*(\d+:\d+(?:,\d+)?)\s*(\d+:\d+(?:,\d+)?)(.*)/i);
-    if (m) {
-      const lapNum = parseInt(m[1], 10);
-      const splitTime = m[2];
-      const rest = m[4] || '';
-
-      // Tijd omrekenen naar seconden
-      const timeParts = splitTime.replace(',', '.').split(':');
-      const sec = parseFloat(timeParts[0]) * 60 + parseFloat(timeParts[1]);
-
-      // Zoek naar hartslagwaarden in het staartje van de data
-      let avgHr = null;
-      let maxHr = null;
-      const hrMatches = rest.match(/\b([5-9]\d|1\d\d|2[0-1]\d)\b/g);
-      if (hrMatches && hrMatches.length >= 2) {
-        avgHr = hrMatches[0];
-        maxHr = hrMatches[1];
+        window.selectedGarminWorkoutId = selectElem.value;
+        selectElem.onchange = (e) => { window.selectedGarminWorkoutId = e.target.value; };
       }
 
-      laps.push({
-        lapNumber: lapNum,
-        timeFormatted: splitTime.split(',')[0], // bijv. "01:42"
-        seconds: Math.round(sec),
-        avgHr: avgHr,
-        maxHr: maxHr,
-        isShortGhost: sec < 5 // Vlag voor verdacht korte lap (dubbeltik)
+      document.getElementById('garminModal').style.display = 'flex';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = 'none';
+    }
+
+    /* 1. WOD TEKST PARSEN NAAR ACTIEVE SESSIE & SETS */
+    function processWodImport() {
+      const rawText = document.getElementById('wodInputText').value.trim();
+      if (!rawText) return alert("Plak eerst de WOD tekst.");
+
+      const lines = rawText.split('\n');
+      const now = new Date();
+      const workoutId = 'W-' + Date.now().toString().slice(-6);
+      const workoutDate = typeof getLocalDateString === 'function' ? getLocalDateString(now) : now.toISOString().slice(0, 10);
+
+      const newSession = {
+        id: workoutId,
+        date: workoutDate,
+        startTime: now.toTimeString().substring(0, 5),
+        startTimestamp: now.getTime(),
+        endTime: null,
+        note: lines[0].replace(/^[#\s-]+/, '').trim() || 'Hyrox WOD'
+      };
+
+      let importedLogs = [];
+      let setIndex = 1;
+
+      lines.forEach(line => {
+        let clean = line.trim();
+        if (!clean.startsWith('-')) return;
+        clean = clean.replace(/^-\s*/, '');
+
+        if (/wisseltijd|rust|rest/i.test(clean)) return;
+
+        let exMatch = null;
+        let pVal = '';
+        let wVal = 'BW';
+
+        const repWeightMatch = clean.match(/(.+?)\s*\((\d+)\s*reps?(?:[,\s]*(\d+(?:[.,]\d+)?)\s*kg)?\)/i);
+        const distBracketMatch = clean.match(/(.+?)\s*\((\d+)\s*(?:mtr|m)[,\s]*(\d+(?:[.,]\d+)?)\s*kg\)/i);
+        const distMatch = clean.match(/(.+?)(?:\s*\((?:(\d+(?:[.,]\d+)?)\s*kg)?\))?\s+(\d+)\s*(?:mtr|m)\b/i);
+
+        if (repWeightMatch) {
+          const rawName = repWeightMatch[1].trim();
+          pVal = repWeightMatch[2];
+          wVal = repWeightMatch[3] ? repWeightMatch[3].replace(',', '.') : 'BW';
+          exMatch = findExerciseByName(rawName);
+        } else if (distBracketMatch) {
+          const rawName = distBracketMatch[1].trim();
+          pVal = distBracketMatch[2] + 'm';
+          wVal = distBracketMatch[3].replace(',', '.');
+          exMatch = findExerciseByName(rawName);
+        } else if (distMatch) {
+          const rawName = distMatch[1].trim();
+          wVal = distMatch[2] ? distMatch[2].replace(',', '.') : 'BW';
+          pVal = distMatch[3] + 'm';
+          exMatch = findExerciseByName(rawName);
+        } else {
+          exMatch = findExerciseByName(clean.split('press')[0].trim());
+          pVal = '1';
+        }
+
+        const logEntry = {
+          id: 'log-' + Date.now() + '-' + setIndex,
+          workoutId: workoutId,
+          date: workoutDate,
+          exerciseId: exMatch ? exMatch.id : 'custom',
+          exerciseName: exMatch ? exMatch.name : clean.split('press')[0].trim(),
+          setNumber: setIndex++,
+          primaryValue: pVal,
+          weightValue: wVal,
+          extraValue: '',
+          work_kj: 0,
+          energy_kcal: 0
+        };
+
+        const calculated = typeof calculateEnergyForLog === 'function' ? calculateEnergyForLog(logEntry) : logEntry;
+        importedLogs.push(calculated);
+        logs.push(calculated);
+      });
+
+      if (importedLogs.length === 0) {
+        return alert("Geen geldige oefeningen gevonden in het tekstblok.");
+      }
+
+      localStorage.setItem('gt_logs', JSON.stringify(logs));
+      localStorage.setItem('gt_current_session', JSON.stringify(newSession));
+      
+      if (typeof uploadDataToCloud === 'function') uploadDataToCloud(false);
+      closeModal('wodModal');
+      alert(`Succes! WOD geladen met ${importedLogs.length} oefeningen.`);
+      location.reload();
+    }
+
+    function findExerciseByName(rawName) {
+      const norm = rawName.toLowerCase();
+      return exercises.find(e => e.name.toLowerCase() === norm) ||
+             exercises.find(e => norm.includes(e.name.toLowerCase()) || e.name.toLowerCase().includes(norm)) ||
+             null;
+    }
+
+    /* 2. GARMIN CONNECT EXPORT / PLAK PARSER */
+    function parseGarminRawString(text) {
+      const laps = [];
+      const splits = text.split(/(?:-{3,}|\r?\n)+/);
+
+      splits.forEach(chunk => {
+        const trimmed = chunk.trim();
+        if (!trimmed) return;
+
+        const m = trimmed.match(/(\d+)\s*(?:Overige|Hardlopen|Cardio|HIIT|Kracht|[A-Za-zÀ-ÿ]+)\s*(?:\d+|\d+\s*-\s*\d+)?\s*(\d+:\d+(?:,\d+)?)\s*(\d+:\d+(?:,\d+)?)(.*)/i);
+        if (m) {
+          const lapNum = parseInt(m[1], 10);
+          const splitTime = m[2];
+          const rest = m[4] || '';
+
+          const timeParts = splitTime.replace(',', '.').split(':');
+          const sec = parseFloat(timeParts[0]) * 60 + parseFloat(timeParts[1]);
+
+          let avgHr = null;
+          let maxHr = null;
+          const hrMatches = rest.match(/\b([5-9]\d|1\d\d|2[0-1]\d)\b/g);
+          if (hrMatches && hrMatches.length >= 2) {
+            avgHr = hrMatches[0];
+            maxHr = hrMatches[1];
+          }
+
+          laps.push({
+            lapNumber: lapNum,
+            timeFormatted: splitTime.split(',')[0],
+            seconds: Math.round(sec),
+            avgHr: avgHr,
+            maxHr: maxHr,
+            isShortGhost: sec < 5
+          });
+        }
+      });
+
+      return laps;
+    }
+
+    /* 3. MATCHEN OP BASIS VAN DE GEKOZEN WORKOUT-ID */
+    function analyzeGarminData() {
+      const rawText = document.getElementById('garminRawInput').value.trim();
+      parsedGarminLaps = parseGarminRawString(rawText);
+
+      if (parsedGarminLaps.length === 0) {
+        return alert("Geen geldige Garmin-ronden kunnen uitlezen.");
+      }
+
+      const targetWorkoutId = window.selectedGarminWorkoutId;
+      const currentSets = logs.filter(l => l.workoutId === targetWorkoutId);
+
+      if (currentSets.length === 0) {
+        return alert("Geen sets gevonden voor de geselecteerde workout.");
+      }
+
+      const hasTransitions = parsedGarminLaps.length >= (currentSets.length * 1.5);
+      const workLaps = hasTransitions ? parsedGarminLaps.filter(l => l.lapNumber % 2 !== 0) : [...parsedGarminLaps];
+
+      reconciledMatches = [];
+      const maxRows = Math.max(currentSets.length, workLaps.length);
+
+      for (let i = 0; i < maxRows; i++) {
+        reconciledMatches.push({
+          setIndex: i,
+          set: currentSets[i] || null,
+          lap: workLaps[i] || null,
+          action: 'accept'
+        });
+      }
+
+      renderReconcileTable(currentSets.length, workLaps.length);
+      document.getElementById('garminPasteSection').style.display = 'none';
+      document.getElementById('garminReconcileSection').style.display = 'block';
+    }
+
+    function renderReconcileTable(setCount, lapCount) {
+      const tbody = document.getElementById('reconcileTableBody');
+      const alertBox = document.getElementById('reconcileAlertBox');
+      tbody.innerHTML = '';
+
+      if (setCount === lapCount) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = '#ecfdf5';
+        alertBox.style.color = '#065f46';
+        alertBox.innerHTML = `✅ <strong>Perfecte match:</strong> Exact ${setCount} sets gekoppeld aan ${lapCount} werkrondes!`;
+      } else if (lapCount > setCount) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = '#eff6ff';
+        alertBox.style.color = '#1e40af';
+        alertBox.innerHTML = `ℹ️ <strong>Meer rondes dan sets:</strong> Je hebt ${lapCount} werkrondes en ${setCount} geplande sets. Kies onderaan wat je met de extra ronde(s) wilt doen.`;
+      } else {
+        alertBox.style.display = 'block';
+        alertBox.style.background = '#fffbeb';
+        alertBox.style.color = '#92400e';
+        alertBox.innerHTML = `⚠️ <strong>Minder rondes dan sets:</strong> ${setCount} sets tegenover ${lapCount} werkrondes. De ontbrekende sets blijven behouden zonder tijdsmeting.`;
+      }
+
+      reconciledMatches.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.style.borderBottom = '1px solid #333';
+
+        let colSet = `<span style="color:#888;">(Geen geplande set)</span>`;
+        if (row.set) {
+          colSet = `<strong>${idx + 1}. ${row.set.exerciseName}</strong><br><small style="color:var(--text-dim);">${row.set.primaryValue} | ${row.set.weightValue} kg</small>`;
+        }
+
+        let colLap = `<span style="color:#888;">(Geen Garmin lap)</span>`;
+        if (row.lap) {
+          const hrText = row.lap.avgHr ? ` | ❤️ ${row.lap.avgHr} bpm` : '';
+          colLap = `Ronde ${row.lap.lapNumber}: <strong>${row.lap.timeFormatted}</strong>${hrText}`;
+          if (row.lap.isShortGhost) {
+            colLap += ` <span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; font-size:0.75rem;">⚠️ Korte lap (&lt;5s)</span>`;
+          }
+        }
+
+        let colAction = '';
+        if (row.set && row.lap) {
+          colAction = `<span style="color:#2ed573; font-weight:bold;">✓ Gekoppeld</span>`;
+          if (row.lap.isShortGhost) {
+            colAction += ` <button onclick="ignoreLap(${idx})" style="font-size:0.75rem; margin-left:6px; cursor:pointer; padding:4px 8px; border-radius:4px;">Negeer lap</button>`;
+          }
+        } else if (row.set && !row.lap) {
+          colAction = `<span style="color:#f39c12;">Handmatig (geen data)</span>`;
+        } else if (!row.set && row.lap) {
+          colAction = `
+            <select onchange="assignExtraExercise(${idx}, this.value)" style="font-size:0.8rem; padding:6px;">
+              <option value="ignore">-- Negeer extra lap --</option>
+              ${exercises.map(e => `<option value="${e.id}">${e.name}</option>`).join('')}
+            </select>
+          `;
+        }
+
+        tr.innerHTML = `
+          <td style="padding:8px;">${colSet}</td>
+          <td style="padding:8px;">${colLap}</td>
+          <td style="padding:8px;">${colAction}</td>
+        `;
+        tbody.appendChild(tr);
       });
     }
-  });
 
-  return laps;
-}
-
-/* 3. MATCHEN OP BASIS VAN DE GEKOZEN WORKOUT-ID */
-function analyzeGarminData() {
-  const rawText = document.getElementById('garminRawInput').value.trim();
-  parsedGarminLaps = parseGarminRawString(rawText);
-
-  if (parsedGarminLaps.length === 0) {
-    return alert("Geen geldige Garmin-ronden kunnen uitlezen.");
-  }
-
-  // Bepaal het doel-workoutId (actief of geselecteerd uit dropdown)
-  const targetWorkoutId = window.selectedGarminWorkoutId;
-  const currentSets = logs.filter(l => l.workoutId === targetWorkoutId);
-
-  if (currentSets.length === 0) {
-    return alert("Geen sets gevonden voor de geselecteerde workout.");
-  }
-
-  // Filter laps: oneven = werk, even = wisseltijd
-  const hasTransitions = parsedGarminLaps.length >= (currentSets.length * 1.5);
-  const workLaps = hasTransitions ? parsedGarminLaps.filter(l => l.lapNumber % 2 !== 0) : [...parsedGarminLaps];
-
-  reconciledMatches = [];
-  const maxRows = Math.max(currentSets.length, workLaps.length);
-
-  for (let i = 0; i < maxRows; i++) {
-    reconciledMatches.push({
-      setIndex: i,
-      set: currentSets[i] || null,
-      lap: workLaps[i] || null,
-      action: 'accept'
-    });
-  }
-
-  renderReconcileTable(currentSets.length, workLaps.length);
-  document.getElementById('garminPasteSection').style.display = 'none';
-  document.getElementById('garminReconcileSection').style.display = 'block';
-}
-
-function renderReconcileTable(setCount, lapCount) {
-  const tbody = document.getElementById('reconcileTableBody');
-  const alertBox = document.getElementById('reconcileAlertBox');
-  tbody.innerHTML = '';
-
-  // Toon duidelijke waarschuwingen bij mismatch
-  if (setCount === lapCount) {
-    alertBox.style.display = 'block';
-    alertBox.style.background = '#ecfdf5';
-    alertBox.style.color = '#065f46';
-    alertBox.innerHTML = `✅ <strong>Perfecte match:</strong> Exact ${setCount} sets gekoppeld aan ${lapCount} werkrondes!`;
-  } else if (lapCount > setCount) {
-    alertBox.style.display = 'block';
-    alertBox.style.background = '#eff6ff';
-    alertBox.style.color = '#1e40af';
-    alertBox.innerHTML = `ℹ️ <strong>Meer rondes dan sets:</strong> Je hebt ${lapCount} werkrondes en ${setCount} geplande sets. Kies onderaan wat je met de extra ronde(s) wilt doen.`;
-  } else {
-    alertBox.style.display = 'block';
-    alertBox.style.background = '#fffbeb';
-    alertBox.style.color = '#92400e';
-    alertBox.innerHTML = `⚠️ <strong>Minder rondes dan sets:</strong> ${setCount} sets tegenover ${lapCount} werkrondes. De ontbrekende sets blijven behouden zonder tijdsmeting.`;
-  }
-
-  reconciledMatches.forEach((row, idx) => {
-    const tr = document.createElement('tr');
-    tr.style.borderBottom = '1px solid #eee';
-
-    // Kolom 1: Gepland
-    let colSet = `<span style="color:#888;">(Geen geplande set)</span>`;
-    if (row.set) {
-      colSet = `<strong>${idx + 1}. ${row.set.exerciseName}</strong><br><small style="color:#666;">${row.set.primaryValue} | ${row.set.weightValue} kg</small>`;
+    function ignoreLap(index) {
+      reconciledMatches[index].lap = null;
+      renderReconcileTable(
+        reconciledMatches.filter(m => m.set).length,
+        reconciledMatches.filter(m => m.lap).length
+      );
     }
 
-    // Kolom 2: Garmin Data
-    let colLap = `<span style="color:#888;">(Geen Garmin lap)</span>`;
-    if (row.lap) {
-      const hrText = row.lap.avgHr ? ` | ❤️ ${row.lap.avgHr} bpm` : '';
-      colLap = `Ronde ${row.lap.lapNumber}: <strong>${row.lap.timeFormatted}</strong>${hrText}`;
-      if (row.lap.isShortGhost) {
-        colLap += ` <span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; font-size:0.75rem;">⚠️ Korte lap (&lt;5s)</span>`;
+    function assignExtraExercise(index, exerciseId) {
+      if (exerciseId === 'ignore') {
+        reconciledMatches[index].extraExerciseId = null;
+      } else {
+        reconciledMatches[index].extraExerciseId = exerciseId;
       }
     }
 
-    // Kolom 3: Status / Actie
-    let colAction = '';
-    if (row.set && row.lap) {
-      colAction = `<span style="color:#059669; font-weight:bold;">✓ Gekoppeld</span>`;
-      if (row.lap.isShortGhost) {
-        colAction += ` <button onclick="ignoreLap(${idx})" style="font-size:0.75rem; margin-left:6px; cursor:pointer;">Negeer lap</button>`;
-      }
-    } else if (row.set && !row.lap) {
-      colAction = `<span style="color:#d97706;">Handmatig (geen data)</span>`;
-    } else if (!row.set && row.lap) {
-      colAction = `
-        <select onchange="assignExtraExercise(${idx}, this.value)" style="font-size:0.8rem; padding:4px;">
-          <option value="ignore">-- Negeer extra lap --</option>
-          ${exercises.map(e => `<option value="${e.id}">${e.name}</option>`).join('')}
-        </select>
-      `;
+    function backToGarminPaste() {
+      document.getElementById('garminReconcileSection').style.display = 'none';
+      document.getElementById('garminPasteSection').style.display = 'block';
     }
 
-    tr.innerHTML = `
-      <td style="padding:8px;">${colSet}</td>
-      <td style="padding:8px;">${colLap}</td>
-      <td style="padding:8px;">${colAction}</td>
-    `;
-    tbody.appendChild(tr);
-  });
-}
+    /* 4. DEFINITIEVE OPSLAG EN HERBEREKENING NAAR GOOGLE SHEETS */
+    function saveReconciledData() {
+      const curSession = JSON.parse(localStorage.getItem('gt_current_session') || '{}');
+      const targetWorkoutId = window.selectedGarminWorkoutId || curSession.id;
+      const existingWorkoutLogs = logs.filter(l => l.workoutId === targetWorkoutId);
+      const targetDate = existingWorkoutLogs.length > 0
+        ? existingWorkoutLogs[0].date
+        : (curSession.date || getLocalDateString(new Date()));
 
-function ignoreLap(index) {
-  reconciledMatches[index].lap = null;
-  renderReconcileTable(
-    reconciledMatches.filter(m => m.set).length,
-    reconciledMatches.filter(m => m.lap).length
-  );
-}
+      let updatedCount = 0;
 
-function assignExtraExercise(index, exerciseId) {
-  if (exerciseId === 'ignore') {
-    reconciledMatches[index].extraExerciseId = null;
-  } else {
-    reconciledMatches[index].extraExerciseId = exerciseId;
-  }
-}
+      reconciledMatches.forEach((item, idx) => {
+        if (item.set && item.lap) {
+          const hrInfo = item.lap.avgHr ? ` (${item.lap.avgHr} bpm)` : '';
+          item.set.extraValue = `${item.lap.timeFormatted}${hrInfo}`;
 
-function backToGarminPaste() {
-  document.getElementById('garminReconcileSection').style.display = 'none';
-  document.getElementById('garminPasteSection').style.display = 'block';
-}
+          item.set.duration_sec = item.lap.seconds || null;
+          item.set.avg_hr = parseInt(item.lap.avgHr, 10) || null;
+          item.set.max_hr = parseInt(item.lap.maxHr, 10) || null;
 
-/* 4. DEFINITIEVE OPSLAG EN HERBEREKENING NAAR GOOGLE SHEETS */
-/* 4. DEFINITIEVE OPSLAG EN HERBEREKENING NAAR GOOGLE SHEETS */
-function saveReconciledData() {
-  const curSession = JSON.parse(localStorage.getItem('gt_current_session') || '{}');
-  let updatedCount = 0;
+          if (typeof calculateEnergyForLog === 'function') {
+            const recalc = calculateEnergyForLog(item.set);
+            item.set.work_kj = recalc.work_kj;
+            item.set.energy_kcal = recalc.energy_kcal;
+          }
+          updatedCount++;
+        }
 
-  reconciledMatches.forEach(item => {
-    // 1. Bestaande set verrijken met Garmin data
-    if (item.set && item.lap) {
-      const hrInfo = item.lap.avgHr ? ` (${item.lap.avgHr} bpm)` : '';
-      item.set.extraValue = `${item.lap.timeFormatted}${hrInfo}`;
+        if (!item.set && item.lap && item.extraExerciseId) {
+          const ex = exercises.find(e => e.id === item.extraExerciseId);
+          if (ex && targetWorkoutId) {
+            const nextSetNum = logs.filter(l => l.workoutId === targetWorkoutId).length + 1;
+            const newLog = {
+              id: 'log-' + Date.now() + '-extra-' + idx,
+              workoutId: targetWorkoutId,
+              date: targetDate,
+              exerciseId: ex.id,
+              exerciseName: ex.name,
+              setNumber: nextSetNum,
+              setNum: nextSetNum,
+              primaryValue: '1',
+              weightValue: 'BW',
+              extraValue: `${item.lap.timeFormatted}${item.lap.avgHr ? ` (${item.lap.avgHr} bpm)` : ''}`,
+              
+              duration_sec: item.lap.seconds || null,
+              avg_hr: parseInt(item.lap.avgHr, 10) || null,
+              max_hr: parseInt(item.lap.maxHr, 10) || null,
+              
+              work_kj: 0,
+              energy_kcal: 0
+            };
+            
+            const calculated = typeof calculateEnergyForLog === 'function' ? calculateEnergyForLog(newLog) : newLog;
+            logs.push(calculated);
+            updatedCount++;
+          }
+        }
+      });
 
-      // === HIER WORDEN DE NUMERIEKE GARMIN-VELDEN TOEGEVOEGD ===
-      item.set.duration_sec = item.lap.seconds || null;
-      item.set.avg_hr = parseInt(item.lap.avgHr, 10) || null;
-      item.set.max_hr = parseInt(item.lap.maxHr, 10) || null;
+      localStorage.setItem('gt_logs', JSON.stringify(logs));
+      if (typeof uploadDataToCloud === 'function') uploadDataToCloud(false);
 
-      // Herbereken energie met eventuele nieuwe parameters
-      if (typeof calculateEnergyForLog === 'function') {
-        const recalc = calculateEnergyForLog(item.set);
-        item.set.work_kj = recalc.work_kj;
-        item.set.energy_kcal = recalc.energy_kcal;
-      }
-      updatedCount++;
+      closeModal('garminModal');
+      alert(`Klaar! ${updatedCount} sets zijn verrijkt met Garmin tijden & hartslagen en opgeslagen.`);
+      if (typeof renderReports === 'function') renderReports();
+      location.reload();
     }
-
-    // 2. Extra ronde toevoegen als nieuwe set
-    if (!item.set && item.lap && item.extraExerciseId) {
-      const ex = exercises.find(e => e.id === item.extraExerciseId);
-      const newLog = {
-        id: 'log-' + Date.now() + '-extra',
-        workoutId: curSession.id,
-        date: curSession.date,
-        exerciseId: ex.id,
-        exerciseName: ex.name,
-        setNumber: logs.filter(l => l.workoutId === curSession.id).length + 1,
-        primaryValue: '1',
-        weightValue: 'BW',
-        extraValue: `${item.lap.timeFormatted}${item.lap.avgHr ? ` (${item.lap.avgHr} bpm)` : ''}`,
-        
-        // Numerieke Garmin-velden voor de extra set:
-        duration_sec: item.lap.seconds || null,
-        avg_hr: parseInt(item.lap.avgHr, 10) || null,
-        max_hr: parseInt(item.lap.maxHr, 10) || null,
-        
-        work_kj: 0,
-        energy_kcal: 0
-      };
-      
-      const calculated = typeof calculateEnergyForLog === 'function' ? calculateEnergyForLog(newLog) : newLog;
-      logs.push(calculated);
-      updatedCount++;
-    }
-  });
-
-  localStorage.setItem('gt_logs', JSON.stringify(logs));
-  if (typeof uploadDataToCloud === 'function') uploadDataToCloud(false);
-
-  closeModal('garminModal');
-  alert(`Klaar! ${updatedCount} sets zijn verrijkt met Garmin tijden & hartslagen en opgeslagen.`);
-  if (typeof renderReports === 'function') renderReports();
-  location.reload();
-}
-    
   </script>
   
 </body>
