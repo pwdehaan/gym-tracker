@@ -1693,7 +1693,7 @@
         const trimmed = chunk.trim();
         if (!trimmed) return;
 
-        const m = trimmed.match(/(\d+)\s*(?:Overige|Hardlopen|Cardio|HIIT|Kracht|[A-Za-zÀ-ÿ]+)\s*(?:\d+|\d+\s*-\s*\d+)?\s*(\d+:\d+(?:,\d+)?)\s*(\d+:\d+(?:,\d+)?)(.*)/i);
+        const m = trimmed.match(/^(\d+)\s*(?:(?:Overige|Hardlopen|Cardio|HIIT|Kracht|[A-Za-zÀ-ÿ]+)\s*)?(?:(?:\d+|\d+\s*-\s*\d+)\s+)?(\d+:\d+(?:,\d+)?)\s+(\d+:\d+(?:,\d+)?)(.*)/i);        
         if (m) {
           const lapNum = parseInt(m[1], 10);
           const splitTime = m[2];
