@@ -70,6 +70,34 @@
     .report-table th { color: var(--primary); background: #252525; }
     .edit-input { width: 55px; padding: 4px; font-size: 0.8rem; text-align: center; }
     .btn-icon { background: none; border: none; color: #ff3838; font-size: 1.1rem; cursor: pointer; padding: 0 4px; }
+  
+.btn-coach-primary, .btn-coach-secondary {
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  flex: 1 1 200px;
+  transition: transform 0.1s ease, opacity 0.2s ease;
+}
+
+.btn-coach-primary {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.btn-coach-secondary {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+}
+
+.btn-coach-primary:active, .btn-coach-secondary:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
   </style>
 </head>
 <body>
@@ -177,6 +205,17 @@
     </div>
 
     <!-- TAB 3: RAPPORTAGE / HISTORIE -->
+<div class="coach-export-bar" style="margin: 16px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+  <button id="btn-copy-coach-briefing" onclick="exportCoachBriefing(1)" class="btn-coach-primary">
+    📋 Kopieer Laatste Workout (AI Briefing)
+  </button>
+  <button id="btn-copy-coach-block" onclick="exportCoachBriefing(5)" class="btn-coach-secondary">
+    📊 Kopieer Laatste 5 Sessies (Trend)
+  </button>
+</div>
+<div id="coach-toast" style="display:none; padding: 12px; border-radius: 8px; background: #10b981; color: #fff; font-weight: 600; text-align: center; margin-bottom: 12px;">
+  ✅ Coach Briefing gekopieerd! Plak direct in je AI Coach.
+</div>
     <div id="tab-reports" class="tab-content">
       <div class="card">
         <h3>Resultaten Bekijken</h3>
@@ -1914,6 +1953,219 @@
       if (typeof renderReports === 'function') renderReports();
       location.reload();
     }
+    /**
+ * Ankerpunt: Plaats deze functies onderaan je bestaande <script> blok,
+ * ná je bestaande localStorage/log-functies.
+ */
+
+function exportCoachBriefing(sessionLimit = 1) {
+  let logs = [];
+  try {
+    const rawLogs = localStorage.getItem('gt_logs');
+    logs = rawLogs ? JSON.parse(rawLogs) : [];
+  } catch (e) {
+    alert('Fout bij het uitlezen van gt_logs uit localStorage.');
+    return;
+  }
+
+  if (!Array.isArray(logs) || logs.length === 0) {
+    alert('Geen workout-logs gevonden om te exporteren.');
+    return;
+  }
+
+  // 1. Groepeer logs per workoutId
+  const workoutsMap = new Map();
+  logs.forEach(log => {
+    const wId = log.workoutId || `unknown-${log.date}`;
+    if (!workoutsMap.has(wId)) {
+      workoutsMap.set(wId, []);
+    }
+    workoutsMap.get(wId).push(log);
+  });
+
+  // 2. Sorteer workouts aflopend op datum (nieuwste eerst) en pak de gevraagde limiet
+  const sortedWorkouts = Array.from(workoutsMap.entries())
+    .map(([workoutId, sets]) => {
+      sets.sort((a, b) => (a.setNumber || 0) - (b.setNumber || 0));
+      return {
+        workoutId,
+        date: sets[0]?.date || 'Onbekende datum',
+        sets
+      };
+    })
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, sessionLimit);
+
+  // 3. Genereer de gestructureerde tekst-briefing
+  let briefing = `=== HYROX & KRACHT FYSIOLOGISCHE BRIEFING ===\n`;
+  briefing += `Aantal geanalyseerde sessies: ${sortedWorkouts.length}\n`;
+  briefing += `Opmerking voor AI: Alle getallen hieronder zijn deterministisch voorgerekend.\n\n`;
+
+  sortedWorkouts.forEach((workout, index) => {
+    briefing += formatSingleWorkoutSummary(workout, index + 1);
+  });
+
+  briefing += `=== VRAAG AAN COACH ===\n`;
+  briefing += `Analyseer bovenstaande fysiologische data (EF-verval, pacing per onderdeel en hartslagrespons). Waar zit mijn grootste energielek en hoe stuur ik mijn volgende sessie bij?`;
+
+  // 4. Kopieer naar klembord (zweetvinger-proof met fallback)
+  copyTextToClipboard(briefing);
+}
+
+function formatSingleWorkoutSummary(workout, rank) {
+  let totalWorkKj = 0;
+  let totalDurationSec = 0;
+  let totalRoxzoneSec = 0;
+  let hrWeightedSum = 0;
+  let hrDurationSum = 0;
+  let peakHr = 0;
+
+  const validEfSets = []; // Voor pacing/decoupling analyse
+  const exerciseBreakdown = {};
+
+  workout.sets.forEach(set => {
+    const kj = parseFloat(set.work_kj) || 0;
+    const sec = parseInt(set.duration_sec, 10) || 0;
+    const avgHr = parseInt(set.avg_hr, 10) || 0;
+    const maxHr = parseInt(set.max_hr, 10) || 0;
+    const name = set.exerciseName || 'Onbekend';
+
+    // Check of een set expliciet een Roxzone / Wissel is
+    const isRoxzone = /roxzone|wissel|transition/i.test(name);
+
+    if (isRoxzone) {
+      totalRoxzoneSec += sec;
+      return;
+    }
+
+    totalWorkKj += kj;
+    if (sec > 0) totalDurationSec += sec;
+    if (maxHr > peakHr) peakHr = maxHr;
+
+    if (avgHr > 0 && sec > 0) {
+      hrWeightedSum += avgHr * sec;
+      hrDurationSum += sec;
+    }
+
+    // Bereken set-specifieke Watt & Efficiency Factor (EF)
+    const watt = (kj > 0 && sec > 0) ? (kj * 1000) / sec : null;
+    const ef = (watt !== null && avgHr > 0) ? (watt / avgHr) : null;
+
+    if (ef !== null) {
+      validEfSets.push({ name, setNumber: set.setNumber, watt, ef, avgHr, sec });
+    }
+
+    // Groepeer per oefening voor pacing-verval binnen herhaalde sets
+    if (!exerciseBreakdown[name]) {
+      exerciseBreakdown[name] = [];
+    }
+    exerciseBreakdown[name].push({
+      setNumber: set.setNumber,
+      primary: set.primaryValue || '-',
+      weight: set.weightValue || '-',
+      kj,
+      sec,
+      avgHr,
+      watt,
+      ef
+    });
+  });
+
+  // Totaal-aggregaties
+  const avgWorkoutWatt = totalDurationSec > 0 ? ((totalWorkKj * 1000) / totalDurationSec).toFixed(1) : 'N/A';
+  const weightedAvgHr = hrDurationSum > 0 ? Math.round(hrWeightedSum / hrDurationSum) : 'N/A';
+  const overallEf = (avgWorkoutWatt !== 'N/A' && weightedAvgHr !== 'N/A')
+    ? (parseFloat(avgWorkoutWatt) / weightedAvgHr).toFixed(2)
+    : 'N/A';
+
+  // Bereken Aerobic Decoupling (1e helft vs 2e helft van de sessie)
+  let decouplingText = 'Onvoldoende HR/Watt sets (min. 4 nodig)';
+  if (validEfSets.length >= 4) {
+    const mid = Math.floor(validEfSets.length / 2);
+    const firstHalf = validEfSets.slice(0, mid);
+    const secondHalf = validEfSets.slice(mid);
+
+    const avgEf1 = firstHalf.reduce((acc, s) => acc + s.ef, 0) / firstHalf.length;
+    const avgEf2 = secondHalf.reduce((acc, s) => acc + s.ef, 0) / secondHalf.length;
+    const driftPct = (((avgEf1 - avgEf2) / avgEf1) * 100).toFixed(1);
+
+    decouplingText = `${driftPct}% (EF 1e helft: ${avgEf1.toFixed(2)} -> 2e helft: ${avgEf2.toFixed(2)})`;
+  }
+
+  // Bouw tekstblok voor deze workout
+  let out = `--- SESSIE #${rank} (${workout.date} | ID: ${workout.workoutId}) ---\n`;
+  out += `• Totale Arbeid: ${totalWorkKj.toFixed(1)} kJ\n`;
+  out += `• Gemiddeld Vermogen: ${avgWorkoutWatt} W | Gem. HR: ${weightedAvgHr} bpm (Max: ${peakHr || 'N/A'} bpm)\n`;
+  out += `• Overall Efficiency Factor (Watt/HR): ${overallEf}\n`;
+  out += `• Aerobic Decoupling (Pacing-verval): ${decouplingText}\n`;
+  if (totalRoxzoneSec > 0) {
+    out += `• Roxzone / Wisseltijd: ${formatSeconds(totalRoxzoneSec)}\n`;
+  }
+  out += `\nOnderdelen & Pacing per oefening:\n`;
+
+  Object.entries(exerciseBreakdown).forEach(([exName, sets]) => {
+    const setsWithWatt = sets.filter(s => s.watt !== null);
+    let trendNote = '';
+
+    // Bereken verval tussen 1e en laatste set van dezelfde oefening
+    if (setsWithWatt.length >= 2) {
+      const firstW = setsWithWatt[0].watt;
+      const lastW = setsWithWatt[setsWithWatt.length - 1].watt;
+      const diffPct = (((lastW - firstW) / firstW) * 100).toFixed(1);
+      trendNote = ` [Vermogensverloop set 1->${setsWithWatt.length}: ${diffPct > 0 ? '+' : ''}${diffPct}%]`;
+    }
+
+    out += `* ${exName} (${sets.length} sets)${trendNote}:\n`;
+    sets.forEach(s => {
+      const wStr = s.watt ? `${s.watt.toFixed(0)}W` : '-';
+      const efStr = s.ef ? `EF:${s.ef.toFixed(2)}` : '';
+      const hrStr = s.avgHr ? `${s.avgHr}bpm` : '-';
+      const tStr = s.sec ? formatSeconds(s.sec) : '-';
+      out += `   - Set ${s.setNumber}: ${s.primary} @ ${s.weight} | Tijd: ${tStr} | ${wStr} | HR: ${hrStr} ${efStr}\n`;
+    });
+  });
+
+  return out + `\n`;
+}
+
+function formatSeconds(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function copyTextToClipboard(text) {
+  const showToast = () => {
+    const toast = document.getElementById('coach-toast');
+    if (toast) {
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(showToast).catch(() => fallbackCopy(text, showToast));
+  } else {
+    fallbackCopy(text, showToast);
+  }
+}
+
+function fallbackCopy(text, callback) {
+  const textArea = document.createElement('textarea');
+  textArea.value = text;
+  textArea.style.position = 'fixed';
+  textArea.style.left = '-9999px';
+  document.body.appendChild(textArea);
+  textArea.focus();
+  textArea.select();
+  try {
+    document.execCommand('copy');
+    if (callback) callback();
+  } catch (err) {
+    alert('Kon tekst niet automatisch kopiëren. Controleer browserrechten.');
+  }
+  document.body.removeChild(textArea);
+}
   </script>
   
 </body>
