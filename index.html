@@ -392,6 +392,9 @@
   </div>
 
   <!-- Modal: Intervals.icu Import (Laatste 3 maanden) -->
+</div>
+
+  <!-- Modal: Intervals.icu Import (Laatste 3 maanden) -->
   <div id="intervalsModal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.75); align-items:center; justify-content:center; padding:14px;">
     <div style="background:var(--card-bg, #1e1e1e); color:var(--text, #fff); padding:18px; border-radius:12px; max-width:560px; width:100%; max-height:88vh; overflow-y:auto; border:1px solid var(--border, #333);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -403,9 +406,12 @@
       </p>
 
       <div class="form-group" style="margin-bottom:12px;">
-        <label for="intervals-split-count">Aantal intervals / sets per gekozen activiteit:</label>
-        <input type="number" id="intervals-split-count" min="1" max="20" value="1" style="min-height:44px;">
-        <small style="color:var(--text-dim); font-size:0.75rem;">Bijv. 4 om een training als 4 interval-sets onder dezelfde sessie op te slaan.</small>
+        <label for="intervals-mode-select">Interval-splits bij import:</label>
+        <select id="intervals-mode-select" style="min-height:44px; width:100%;">
+          <option value="real_work" selected>Echte intervals (alleen werk-intervals, zonder rust)</option>
+          <option value="real_all">Echte intervals (alle rondes inclusief rust)</option>
+          <option value="single">1 samenvattende set per activiteit</option>
+        </select>
       </div>
 
       <div id="intervals-status-box" style="font-size:0.85rem; color:var(--text-dim); padding:10px; background:#252525; border-radius:8px; margin-bottom:12px;">
@@ -2026,18 +2032,21 @@
         statusBox.style.color = 'var(--text)';
         statusBox.innerText = fetchedIntervalsActivities.length + ' nieuwe activiteit(en) gevonden (standaard niet geselecteerd):';
 
-        fetchedIntervalsActivities.forEach(function(act, idx) {
+      fetchedIntervalsActivities.forEach(function(act, idx) {
           const kmText = act.distance_m > 0 ? (act.distance_m / 1000).toFixed(2) + ' km' : '-';
           const durText = formatDurationShort(act.duration_sec);
           const hrText = act.avg_hr ? ' • ❤️ ' + act.avg_hr + ' bpm' : '';
           const wText = act.avg_watts ? ' • ⚡ ' + act.avg_watts + ' W' : '';
+          const garminBadge = act.isGarmin
+            ? '<span class="badge" style="background:#059669; color:#ffffff; margin-left:4px;">⌚ Garmin</span>'
+            : '';
 
           const row = document.createElement('label');
           row.style.cssText = 'display:flex; align-items:flex-start; gap:12px; padding:12px; background:#252525; border:1px solid var(--border); border-radius:8px; min-height:48px; cursor:pointer; margin:0;';
           row.innerHTML =
             '<input type="checkbox" class="intervals-act-checkbox" data-idx="' + idx + '" style="width:22px; height:22px; margin-top:2px; flex-shrink:0; accent-color:#2563eb;">' +
             '<div style="flex:1; min-width:0;">' +
-              '<div style="font-weight:700; font-size:0.9rem;">' + (act.name || act.type) + ' <span class="badge" style="margin-left:4px;">' + act.type + '</span></div>' +
+              '<div style="font-weight:700; font-size:0.9rem;">' + (act.name || act.type) + ' <span class="badge" style="margin-left:4px;">' + act.type + '</span>' + garminBadge + '</div>' +
               '<div style="font-size:0.78rem; color:var(--text-dim); margin-top:3px;">' +
                 (act.date || '') + ' • ' + kmText + ' • ' + durText + hrText + wText +
               '</div>' +
@@ -2063,7 +2072,28 @@
              { id: 'ex-ride-intervals', name: 'Fietsen (Intervals.icu)', formula: 'P * 0.04' };
     }
 
-    function importSelectedIntervalsActivities() {
+async function fetchRealIntervalsForActivity(activityId) {
+      const rawUrl = localStorage.getItem('gt_google_url') || DEFAULT_GOOGLE_URL;
+      const apiKey = localStorage.getItem('gt_google_api_key') || '';
+      if (!rawUrl) return [];
+
+      const reqUrl = new URL(sanitizeGoogleUrl(rawUrl));
+      reqUrl.searchParams.set('action', 'intervals_activity_intervals');
+      reqUrl.searchParams.set('activityId', String(activityId));
+      if (apiKey) reqUrl.searchParams.set('key', apiKey);
+
+      const res = await fetchWithTimeout(reqUrl.toString(), { method: 'GET', redirect: 'follow' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (data.status !== 'success' || !Array.isArray(data.intervals)) {
+        throw new Error(data.message || 'Geen geldige intervals ontvangen.');
+      }
+      return data.intervals;
+    }
+
+    async function importSelectedIntervalsActivities() {
+      const btn = document.getElementById('btn-import-intervals-selected');
+      const statusBox = document.getElementById('intervals-status-box');
       try {
         const checkboxes = Array.from(document.querySelectorAll('.intervals-act-checkbox:checked'));
         if (checkboxes.length === 0) {
@@ -2071,67 +2101,112 @@
           return;
         }
 
-        const splitInput = document.getElementById('intervals-split-count');
-        const splitCount = Math.min(20, Math.max(1, parseInt(splitInput ? splitInput.value : '1', 10) || 1));
+        const modeEl = document.getElementById('intervals-mode-select');
+        const mode = modeEl ? modeEl.value : 'real_work';
+
+        if (btn) { btn.disabled = true; btn.innerText = '⏳ Intervals ophalen...'; }
+        if (statusBox) statusBox.innerText = 'Echte interval splits ophalen uit Intervals.icu...';
 
         let addedSetsCount = 0;
 
-        checkboxes.forEach(function(cb, cIdx) {
+        for (let cIdx = 0; cIdx < checkboxes.length; cIdx++) {
+          const cb = checkboxes[cIdx];
           const idx = parseInt(cb.getAttribute('data-idx'), 10);
           const act = fetchedIntervalsActivities[idx];
-          if (!act) return;
+          if (!act) continue;
 
           const ex = matchExerciseForIntervalsType(act);
           const workoutId = 'IC-' + act.id;
-          const totalMeters = Number(act.distance_m || 0);
-          const totalSec = Number(act.duration_sec || 0);
+          let rowsToSave = [];
 
-          const perSetMeters = totalMeters > 0 ? Math.round(totalMeters / splitCount) : 0;
-          const perSetSec = totalSec > 0 ? Math.round(totalSec / splitCount) : null;
+          if (mode === 'single') {
+            rowsToSave = [{
+              label: act.name || ex.name,
+              distance_m: Number(act.distance_m || 0),
+              duration_sec: Number(act.duration_sec || 0) || null,
+              avg_hr: act.avg_hr || null,
+              max_hr: act.max_hr || null,
+              work_kj: act.work_kj || null
+            }];
+          } else {
+            try {
+              const realList = await fetchRealIntervalsForActivity(act.id);
+              const filteredList = (mode === 'real_work')
+                ? realList.filter(function(iv) { return iv && iv.isWork !== false; })
+                : realList;
 
-          for (let s = 1; s <= splitCount; s++) {
-            const primaryVal = perSetMeters > 0 ? (perSetMeters + 'm') : (splitCount > 1 ? ('Interval ' + s) : '1');
-            const timePart = perSetSec ? formatDurationShort(perSetSec) : '';
-            const hrPart = act.avg_hr ? (' (' + act.avg_hr + ' bpm)') : '';
+              if (filteredList.length > 0) {
+                rowsToSave = filteredList;
+              }
+            } catch (ivErr) {
+              console.warn('Geen losse intervals voor ' + act.id + ':', ivErr.message);
+            }
+
+            if (rowsToSave.length === 0) {
+              rowsToSave = [{
+                label: act.name || ex.name,
+                distance_m: Number(act.distance_m || 0),
+                duration_sec: Number(act.duration_sec || 0) || null,
+                avg_hr: act.avg_hr || null,
+                max_hr: act.max_hr || null,
+                work_kj: act.work_kj || null
+              }];
+            }
+          }
+
+          rowsToSave.forEach(function(iv, sIdx) {
+            const setNum = sIdx + 1;
+            const meters = Number(iv.distance_m || 0);
+            const sec = iv.duration_sec ? Number(iv.duration_sec) : null;
+            const avgHr = iv.avg_hr || act.avg_hr || null;
+            const maxHr = iv.max_hr || act.max_hr || null;
+
+            const primaryVal = meters > 0
+              ? (meters + 'm')
+              : (rowsToSave.length > 1 ? ('Interval ' + setNum) : '1');
+            const timePart = sec ? formatDurationShort(sec) : '';
+            const hrPart = avgHr ? (' (' + avgHr + ' bpm)') : '';
             const extraVal = (timePart || hrPart) ? (timePart + hrPart).trim() : '';
 
             let entry = {
-              id: 'log-' + act.id + '-' + s + '-' + Date.now() + '-' + cIdx,
+              id: 'log-' + act.id + '-' + setNum + '-' + Date.now() + '-' + cIdx,
               workoutId: workoutId,
               intervalsId: String(act.id),
+              isGarmin: Boolean(act.isGarmin),
               date: act.date || getLocalDateString(new Date()),
               startTime: (act.startDateLocal && act.startDateLocal.length >= 16) ? act.startDateLocal.slice(11, 16) : '00:00',
               exerciseId: ex.id,
-              exerciseName: act.name || ex.name,
-              setNum: s,
-              setNumber: s,
+              exerciseName: rowsToSave.length > 1 ? ((act.name || ex.name) + ' — ' + (iv.label || ('Int ' + setNum))) : (act.name || ex.name),
+              setNumber: setNum,
               primaryValue: primaryVal,
               weightValue: 'BW',
               extraValue: extraVal,
-              duration_sec: perSetSec,
-              avg_hr: act.avg_hr || null,
-              max_hr: act.max_hr || null,
+              duration_sec: sec,
+              avg_hr: avgHr,
+              max_hr: maxHr,
               work_kj: 0,
               energy_kcal: 0
             };
 
             entry = calculateEnergyForLog(entry);
-            if ((!entry.work_kj || entry.work_kj === 0) && act.work_kj) {
-              entry.work_kj = Number((act.work_kj / splitCount).toFixed(1));
+            if ((!entry.work_kj || entry.work_kj === 0) && iv.work_kj) {
+              entry.work_kj = Number(iv.work_kj);
             }
 
             logs.push(entry);
             addedSetsCount++;
-          }
-        });
+          });
+        }
 
         localStorage.setItem('gt_logs', JSON.stringify(logs));
         uploadDataToCloud(true);
         closeModal('intervalsModal');
         renderReports();
-        alert(addedSetsCount + ' interval-set(s) geïmporteerd en opgeslagen.');
+        alert(addedSetsCount + ' set(s) / interval(s) geïmporteerd en opgeslagen.');
       } catch (err) {
         alert('Fout bij importeren: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = 'Importeer geselecteerde'; }
       }
     }
   </script>
