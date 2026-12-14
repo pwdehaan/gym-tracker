@@ -70,34 +70,6 @@
     .report-table th { color: var(--primary); background: #252525; }
     .edit-input { width: 55px; padding: 4px; font-size: 0.8rem; text-align: center; }
     .btn-icon { background: none; border: none; color: #ff3838; font-size: 1.1rem; cursor: pointer; padding: 0 4px; }
-  
-.btn-coach-primary, .btn-coach-secondary {
-  min-height: 48px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
-  flex: 1 1 200px;
-  transition: transform 0.1s ease, opacity 0.2s ease;
-}
-
-.btn-coach-primary {
-  background: #2563eb;
-  color: #ffffff;
-}
-
-.btn-coach-secondary {
-  background: #1e293b;
-  color: #e2e8f0;
-  border: 1px solid #334155;
-}
-
-.btn-coach-primary:active, .btn-coach-secondary:active {
-  transform: scale(0.98);
-  opacity: 0.9;
-}
   </style>
 </head>
 <body>
@@ -205,21 +177,13 @@
     </div>
 
     <!-- TAB 3: RAPPORTAGE / HISTORIE -->
-<div class="coach-export-bar" style="margin: 16px 0; display: flex; gap: 10px; flex-wrap: wrap;">
-  <button id="btn-copy-coach-briefing" onclick="exportCoachBriefing(1)" class="btn-coach-primary">
-    📋 Kopieer Laatste Workout (AI Briefing)
-  </button>
-  <button id="btn-copy-coach-block" onclick="exportCoachBriefing(5)" class="btn-coach-secondary">
-    📊 Kopieer Laatste 5 Sessies (Trend)
-  </button>
-</div>
-<div id="coach-toast" style="display:none; padding: 12px; border-radius: 8px; background: #10b981; color: #fff; font-weight: 600; text-align: center; margin-bottom: 12px;">
-  ✅ Coach Briefing gekopieerd! Plak direct in je AI Coach.
-</div>
     <div id="tab-reports" class="tab-content">
       <div class="card">
         <h3>Resultaten Bekijken</h3>
-        <button onclick="openGarminModal()" style="width:100%; min-height:44px; background:#059669; color:white; padding:10px; border-radius:6px; border:none; cursor:pointer; margin: 10px 0; font-size:0.9rem; font-weight:600;">
+        <button onclick="openIntervalsImportModal()" style="width:100%; min-height:46px; background:#2563eb; color:white; padding:10px 14px; border-radius:8px; border:none; cursor:pointer; margin: 10px 0 6px; font-size:0.95rem; font-weight:700;">
+          🚴 Importeren uit Intervals.icu (3 mnd)
+        </button>
+        <button onclick="openGarminModal()" style="width:100%; min-height:44px; background:#059669; color:white; padding:10px; border-radius:6px; border:none; cursor:pointer; margin: 6px 0 10px; font-size:0.9rem; font-weight:600;">
           ⌚ Garmin data koppelen aan eerdere sessie
         </button>
         <div class="form-group" style="margin-top:10px;">
@@ -423,6 +387,40 @@
             <button onclick="saveReconciledData()" style="padding:10px 18px; min-height:44px; background:#059669; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Bevestig & Update Logs</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Intervals.icu Import (Laatste 3 maanden) -->
+  <div id="intervalsModal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.75); align-items:center; justify-content:center; padding:14px;">
+    <div style="background:var(--card-bg, #1e1e1e); color:var(--text, #fff); padding:18px; border-radius:12px; max-width:560px; width:100%; max-height:88vh; overflow-y:auto; border:1px solid var(--border, #333);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0;">🚴 Intervals.icu (Laatste 3 mnd)</h3>
+        <button onclick="closeModal('intervalsModal')" style="background:none; border:none; color:var(--text-dim); font-size:1.3rem; min-height:44px; min-width:44px; cursor:pointer;">✕</button>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-dim); margin-bottom:10px;">
+        Alleen Run, MTB, Gravel Ride, Virtual Ride en Ride (nieuwste eerst). Reeds geïmporteerde ritten worden weggelaten.
+      </p>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="intervals-split-count">Aantal intervals / sets per gekozen activiteit:</label>
+        <input type="number" id="intervals-split-count" min="1" max="20" value="1" style="min-height:44px;">
+        <small style="color:var(--text-dim); font-size:0.75rem;">Bijv. 4 om een training als 4 interval-sets onder dezelfde sessie op te slaan.</small>
+      </div>
+
+      <div id="intervals-status-box" style="font-size:0.85rem; color:var(--text-dim); padding:10px; background:#252525; border-radius:8px; margin-bottom:12px;">
+        Laden...
+      </div>
+
+      <div id="intervals-activities-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+      <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+        <button onclick="closeModal('intervalsModal')" style="flex:1; min-height:46px; border:1px solid var(--border); background:#2a2a2a; color:var(--text); border-radius:8px; cursor:pointer; font-weight:600;">
+          Annuleren
+        </button>
+        <button id="btn-import-intervals-selected" onclick="importSelectedIntervalsActivities()" style="flex:2; min-height:46px; background:#2563eb; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:700;">
+          Importeer geselecteerde
+        </button>
       </div>
     </div>
   </div>
@@ -1953,220 +1951,198 @@
       if (typeof renderReports === 'function') renderReports();
       location.reload();
     }
-    /**
- * Ankerpunt: Plaats deze functies onderaan je bestaande <script> blok,
- * ná je bestaande localStorage/log-functies.
- */
 
-function exportCoachBriefing(sessionLimit = 1) {
-  let logs = [];
-  try {
-    const rawLogs = localStorage.getItem('gt_logs');
-    logs = rawLogs ? JSON.parse(rawLogs) : [];
-  } catch (e) {
-    alert('Fout bij het uitlezen van gt_logs uit localStorage.');
-    return;
-  }
+    /* ==========================================================================
+       INTERVALS.ICU IMPORT (LAATSTE 3 MAANDEN, NIEUWSTE EERST, GEEN DUBBELEN)
+       ========================================================================== */
 
-  if (!Array.isArray(logs) || logs.length === 0) {
-    alert('Geen workout-logs gevonden om te exporteren.');
-    return;
-  }
+    let fetchedIntervalsActivities = [];
 
-  // 1. Groepeer logs per workoutId
-  const workoutsMap = new Map();
-  logs.forEach(log => {
-    const wId = log.workoutId || `unknown-${log.date}`;
-    if (!workoutsMap.has(wId)) {
-      workoutsMap.set(wId, []);
-    }
-    workoutsMap.get(wId).push(log);
-  });
-
-  // 2. Sorteer workouts aflopend op datum (nieuwste eerst) en pak de gevraagde limiet
-  const sortedWorkouts = Array.from(workoutsMap.entries())
-    .map(([workoutId, sets]) => {
-      sets.sort((a, b) => (a.setNumber || 0) - (b.setNumber || 0));
-      return {
-        workoutId,
-        date: sets[0]?.date || 'Onbekende datum',
-        sets
-      };
-    })
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, sessionLimit);
-
-  // 3. Genereer de gestructureerde tekst-briefing
-  let briefing = `=== HYROX & KRACHT FYSIOLOGISCHE BRIEFING ===\n`;
-  briefing += `Aantal geanalyseerde sessies: ${sortedWorkouts.length}\n`;
-  briefing += `Opmerking voor AI: Alle getallen hieronder zijn deterministisch voorgerekend.\n\n`;
-
-  sortedWorkouts.forEach((workout, index) => {
-    briefing += formatSingleWorkoutSummary(workout, index + 1);
-  });
-
-  briefing += `=== VRAAG AAN COACH ===\n`;
-  briefing += `Analyseer bovenstaande fysiologische data (EF-verval, pacing per onderdeel en hartslagrespons). Waar zit mijn grootste energielek en hoe stuur ik mijn volgende sessie bij?`;
-
-  // 4. Kopieer naar klembord (zweetvinger-proof met fallback)
-  copyTextToClipboard(briefing);
-}
-
-function formatSingleWorkoutSummary(workout, rank) {
-  let totalWorkKj = 0;
-  let totalDurationSec = 0;
-  let totalRoxzoneSec = 0;
-  let hrWeightedSum = 0;
-  let hrDurationSum = 0;
-  let peakHr = 0;
-
-  const validEfSets = []; // Voor pacing/decoupling analyse
-  const exerciseBreakdown = {};
-
-  workout.sets.forEach(set => {
-    const kj = parseFloat(set.work_kj) || 0;
-    const sec = parseInt(set.duration_sec, 10) || 0;
-    const avgHr = parseInt(set.avg_hr, 10) || 0;
-    const maxHr = parseInt(set.max_hr, 10) || 0;
-    const name = set.exerciseName || 'Onbekend';
-
-    // Check of een set expliciet een Roxzone / Wissel is
-    const isRoxzone = /roxzone|wissel|transition/i.test(name);
-
-    if (isRoxzone) {
-      totalRoxzoneSec += sec;
-      return;
+    function getImportedIntervalsIds() {
+      const imported = new Set();
+      (logs || []).forEach(function(l) {
+        if (!l) return;
+        if (l.intervalsId) imported.add(String(l.intervalsId));
+        if (l.workoutId && String(l.workoutId).startsWith('IC-')) {
+          imported.add(String(l.workoutId).replace(/^IC-/, ''));
+        }
+      });
+      return imported;
     }
 
-    totalWorkKj += kj;
-    if (sec > 0) totalDurationSec += sec;
-    if (maxHr > peakHr) peakHr = maxHr;
-
-    if (avgHr > 0 && sec > 0) {
-      hrWeightedSum += avgHr * sec;
-      hrDurationSum += sec;
+    function formatDurationShort(sec) {
+      const s = Math.max(0, parseInt(sec, 10) || 0);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const rem = s % 60;
+      if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
+      return m + ':' + String(rem).padStart(2, '0');
     }
 
-    // Bereken set-specifieke Watt & Efficiency Factor (EF)
-    const watt = (kj > 0 && sec > 0) ? (kj * 1000) / sec : null;
-    const ef = (watt !== null && avgHr > 0) ? (watt / avgHr) : null;
+    async function openIntervalsImportModal() {
+      const modal = document.getElementById('intervalsModal');
+      const statusBox = document.getElementById('intervals-status-box');
+      const listEl = document.getElementById('intervals-activities-list');
+      if (!modal || !statusBox || !listEl) return;
 
-    if (ef !== null) {
-      validEfSets.push({ name, setNumber: set.setNumber, watt, ef, avgHr, sec });
+      listEl.innerHTML = '';
+      fetchedIntervalsActivities = [];
+      statusBox.style.color = 'var(--text-dim)';
+      statusBox.innerText = '⏳ Activiteiten van de laatste 3 maanden ophalen...';
+      modal.style.display = 'flex';
+
+      const rawUrl = localStorage.getItem('gt_google_url') || DEFAULT_GOOGLE_URL;
+      const apiKey = localStorage.getItem('gt_google_api_key') || '';
+      if (!rawUrl) {
+        statusBox.style.color = '#ff6b81';
+        statusBox.innerText = 'Vul eerst de Google Web-App URL in onder Instellingen.';
+        return;
+      }
+
+      try {
+        const reqUrl = new URL(sanitizeGoogleUrl(rawUrl));
+        reqUrl.searchParams.set('action', 'intervals_activities');
+        if (apiKey) reqUrl.searchParams.set('key', apiKey);
+
+        const res = await fetchWithTimeout(reqUrl.toString(), { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (data.status !== 'success' || !Array.isArray(data.activities)) {
+          throw new Error(data.message || 'Geen geldige activiteiten ontvangen.');
+        }
+
+        const alreadyImported = getImportedIntervalsIds();
+        fetchedIntervalsActivities = data.activities.filter(function(act) {
+          return act && !alreadyImported.has(String(act.id));
+        });
+
+        if (fetchedIntervalsActivities.length === 0) {
+          statusBox.style.color = 'var(--success)';
+          statusBox.innerText = 'Geen nieuwe Run/MTB/Gravel/Virtual/Ride-activiteiten van de laatste 3 maanden om te importeren.';
+          return;
+        }
+
+        statusBox.style.color = 'var(--text)';
+        statusBox.innerText = fetchedIntervalsActivities.length + ' nieuwe activiteit(en) gevonden (standaard niet geselecteerd):';
+
+        fetchedIntervalsActivities.forEach(function(act, idx) {
+          const kmText = act.distance_m > 0 ? (act.distance_m / 1000).toFixed(2) + ' km' : '-';
+          const durText = formatDurationShort(act.duration_sec);
+          const hrText = act.avg_hr ? ' • ❤️ ' + act.avg_hr + ' bpm' : '';
+          const wText = act.avg_watts ? ' • ⚡ ' + act.avg_watts + ' W' : '';
+
+          const row = document.createElement('label');
+          row.style.cssText = 'display:flex; align-items:flex-start; gap:12px; padding:12px; background:#252525; border:1px solid var(--border); border-radius:8px; min-height:48px; cursor:pointer; margin:0;';
+          row.innerHTML =
+            '<input type="checkbox" class="intervals-act-checkbox" data-idx="' + idx + '" style="width:22px; height:22px; margin-top:2px; flex-shrink:0; accent-color:#2563eb;">' +
+            '<div style="flex:1; min-width:0;">' +
+              '<div style="font-weight:700; font-size:0.9rem;">' + (act.name || act.type) + ' <span class="badge" style="margin-left:4px;">' + act.type + '</span></div>' +
+              '<div style="font-size:0.78rem; color:var(--text-dim); margin-top:3px;">' +
+                (act.date || '') + ' • ' + kmText + ' • ' + durText + hrText + wText +
+              '</div>' +
+            '</div>';
+          listEl.appendChild(row);
+        });
+      } catch (err) {
+        statusBox.style.color = '#ff6b81';
+        statusBox.innerText = 'Ophalen mislukt: ' + err.message;
+      }
     }
 
-    // Groepeer per oefening voor pacing-verval binnen herhaalde sets
-    if (!exerciseBreakdown[name]) {
-      exerciseBreakdown[name] = [];
-    }
-    exerciseBreakdown[name].push({
-      setNumber: set.setNumber,
-      primary: set.primaryValue || '-',
-      weight: set.weightValue || '-',
-      kj,
-      sec,
-      avgHr,
-      watt,
-      ef
-    });
-  });
+    function matchExerciseForIntervalsType(act) {
+      const t = String(act.type || '').toLowerCase();
+      const n = String(act.name || '').toLowerCase();
+      const isRun = t.indexOf('run') !== -1 || n.indexOf('run') !== -1 || n.indexOf('loop') !== -1;
 
-  // Totaal-aggregaties
-  const avgWorkoutWatt = totalDurationSec > 0 ? ((totalWorkKj * 1000) / totalDurationSec).toFixed(1) : 'N/A';
-  const weightedAvgHr = hrDurationSum > 0 ? Math.round(hrWeightedSum / hrDurationSum) : 'N/A';
-  const overallEf = (avgWorkoutWatt !== 'N/A' && weightedAvgHr !== 'N/A')
-    ? (parseFloat(avgWorkoutWatt) / weightedAvgHr).toFixed(2)
-    : 'N/A';
-
-  // Bereken Aerobic Decoupling (1e helft vs 2e helft van de sessie)
-  let decouplingText = 'Onvoldoende HR/Watt sets (min. 4 nodig)';
-  if (validEfSets.length >= 4) {
-    const mid = Math.floor(validEfSets.length / 2);
-    const firstHalf = validEfSets.slice(0, mid);
-    const secondHalf = validEfSets.slice(mid);
-
-    const avgEf1 = firstHalf.reduce((acc, s) => acc + s.ef, 0) / firstHalf.length;
-    const avgEf2 = secondHalf.reduce((acc, s) => acc + s.ef, 0) / secondHalf.length;
-    const driftPct = (((avgEf1 - avgEf2) / avgEf1) * 100).toFixed(1);
-
-    decouplingText = `${driftPct}% (EF 1e helft: ${avgEf1.toFixed(2)} -> 2e helft: ${avgEf2.toFixed(2)})`;
-  }
-
-  // Bouw tekstblok voor deze workout
-  let out = `--- SESSIE #${rank} (${workout.date} | ID: ${workout.workoutId}) ---\n`;
-  out += `• Totale Arbeid: ${totalWorkKj.toFixed(1)} kJ\n`;
-  out += `• Gemiddeld Vermogen: ${avgWorkoutWatt} W | Gem. HR: ${weightedAvgHr} bpm (Max: ${peakHr || 'N/A'} bpm)\n`;
-  out += `• Overall Efficiency Factor (Watt/HR): ${overallEf}\n`;
-  out += `• Aerobic Decoupling (Pacing-verval): ${decouplingText}\n`;
-  if (totalRoxzoneSec > 0) {
-    out += `• Roxzone / Wisseltijd: ${formatSeconds(totalRoxzoneSec)}\n`;
-  }
-  out += `\nOnderdelen & Pacing per oefening:\n`;
-
-  Object.entries(exerciseBreakdown).forEach(([exName, sets]) => {
-    const setsWithWatt = sets.filter(s => s.watt !== null);
-    let trendNote = '';
-
-    // Bereken verval tussen 1e en laatste set van dezelfde oefening
-    if (setsWithWatt.length >= 2) {
-      const firstW = setsWithWatt[0].watt;
-      const lastW = setsWithWatt[setsWithWatt.length - 1].watt;
-      const diffPct = (((lastW - firstW) / firstW) * 100).toFixed(1);
-      trendNote = ` [Vermogensverloop set 1->${setsWithWatt.length}: ${diffPct > 0 ? '+' : ''}${diffPct}%]`;
+      if (isRun) {
+        return exercises.find(function(e) { return e && /run|hardlopen/i.test(e.name); }) ||
+               { id: 'ex-run-intervals', name: 'Hardlopen (Intervals.icu)', formula: 'P * BW * 0.001' };
+      }
+      return exercises.find(function(e) { return e && /bike|fiets|gravel|mtb|ride/i.test(e.name); }) ||
+             { id: 'ex-ride-intervals', name: 'Fietsen (Intervals.icu)', formula: 'P * 0.04' };
     }
 
-    out += `* ${exName} (${sets.length} sets)${trendNote}:\n`;
-    sets.forEach(s => {
-      const wStr = s.watt ? `${s.watt.toFixed(0)}W` : '-';
-      const efStr = s.ef ? `EF:${s.ef.toFixed(2)}` : '';
-      const hrStr = s.avgHr ? `${s.avgHr}bpm` : '-';
-      const tStr = s.sec ? formatSeconds(s.sec) : '-';
-      out += `   - Set ${s.setNumber}: ${s.primary} @ ${s.weight} | Tijd: ${tStr} | ${wStr} | HR: ${hrStr} ${efStr}\n`;
-    });
-  });
+    function importSelectedIntervalsActivities() {
+      try {
+        const checkboxes = Array.from(document.querySelectorAll('.intervals-act-checkbox:checked'));
+        if (checkboxes.length === 0) {
+          alert('Vink eerst minimaal één activiteit aan.');
+          return;
+        }
 
-  return out + `\n`;
-}
+        const splitInput = document.getElementById('intervals-split-count');
+        const splitCount = Math.min(20, Math.max(1, parseInt(splitInput ? splitInput.value : '1', 10) || 1));
 
-function formatSeconds(sec) {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
+        let addedSetsCount = 0;
 
-function copyTextToClipboard(text) {
-  const showToast = () => {
-    const toast = document.getElementById('coach-toast');
-    if (toast) {
-      toast.style.display = 'block';
-      setTimeout(() => { toast.style.display = 'none'; }, 3500);
+        checkboxes.forEach(function(cb, cIdx) {
+          const idx = parseInt(cb.getAttribute('data-idx'), 10);
+          const act = fetchedIntervalsActivities[idx];
+          if (!act) return;
+
+          const ex = matchExerciseForIntervalsType(act);
+          const workoutId = 'IC-' + act.id;
+          const totalMeters = Number(act.distance_m || 0);
+          const totalSec = Number(act.duration_sec || 0);
+
+          const perSetMeters = totalMeters > 0 ? Math.round(totalMeters / splitCount) : 0;
+          const perSetSec = totalSec > 0 ? Math.round(totalSec / splitCount) : null;
+
+          for (let s = 1; s <= splitCount; s++) {
+            const primaryVal = perSetMeters > 0 ? (perSetMeters + 'm') : (splitCount > 1 ? ('Interval ' + s) : '1');
+            const timePart = perSetSec ? formatDurationShort(perSetSec) : '';
+            const hrPart = act.avg_hr ? (' (' + act.avg_hr + ' bpm)') : '';
+            const extraVal = (timePart || hrPart) ? (timePart + hrPart).trim() : '';
+
+            let entry = {
+              id: 'log-' + act.id + '-' + s + '-' + Date.now() + '-' + cIdx,
+              workoutId: workoutId,
+              intervalsId: String(act.id),
+              date: act.date || getLocalDateString(new Date()),
+              startTime: (act.startDateLocal && act.startDateLocal.length >= 16) ? act.startDateLocal.slice(11, 16) : '00:00',
+              exerciseId: ex.id,
+              exerciseName: act.name || ex.name,
+              setNum: s,
+              setNumber: s,
+              primaryValue: primaryVal,
+              weightValue: 'BW',
+              extraValue: extraVal,
+              duration_sec: perSetSec,
+              avg_hr: act.avg_hr || null,
+              max_hr: act.max_hr || null,
+              work_kj: 0,
+              energy_kcal: 0
+            };
+
+            entry = calculateEnergyForLog(entry);
+            if ((!entry.work_kj || entry.work_kj === 0) && act.work_kj) {
+              entry.work_kj = Number((act.work_kj / splitCount).toFixed(1));
+            }
+
+            logs.push(entry);
+            addedSetsCount++;
+          }
+        });
+
+        localStorage.setItem('gt_logs', JSON.stringify(logs));
+        uploadDataToCloud(true);
+        closeModal('intervalsModal');
+        renderReports();
+        alert(addedSetsCount + ' interval-set(s) geïmporteerd en opgeslagen.');
+      } catch (err) {
+        alert('Fout bij importeren: ' + err.message);
+      }
     }
-  };
-
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).then(showToast).catch(() => fallbackCopy(text, showToast));
-  } else {
-    fallbackCopy(text, showToast);
-  }
-}
-
-function fallbackCopy(text, callback) {
-  const textArea = document.createElement('textarea');
-  textArea.value = text;
-  textArea.style.position = 'fixed';
-  textArea.style.left = '-9999px';
-  document.body.appendChild(textArea);
-  textArea.focus();
-  textArea.select();
-  try {
-    document.execCommand('copy');
-    if (callback) callback();
-  } catch (err) {
-    alert('Kon tekst niet automatisch kopiëren. Controleer browserrechten.');
-  }
-  document.body.removeChild(textArea);
-}
   </script>
   
 </body>
 </html>
+```[cite: 2]
+
+### Fysiologisch & Praktisch Aandachtspunt
+Met deze volledige `index.html` kun je nu in één vloeiende beweging losse *Run*- en fietstrainingen (*MTB*, *Gravel Ride*, *Virtual Ride*, *Ride*) vanuit Intervals.icu naar `gt_logs` en je Google Spreadsheet halen zonder handmatige AI-briefings[cite: 2]. Zo hou je je pure aerobe/LT2-belasting overzichtelijk en kun je die hier direct naast je HYROX- en krachtdata leggen.
+
+Wil je dat we nu je actuele trainingsdata en voortgang uit de Google Spreadsheet analyseren, of eerst deze `index.html` op GitHub Pages plaatsen en testen?
+
+<FollowUp label="Vraag naar geplande trainingen voor de komende week" query="Welke aanvullende trainingen (bijv. hardlopen, kracht of fietsen) heb je voor de komende week op de planning staan naast woensdag en zondag?"/>
