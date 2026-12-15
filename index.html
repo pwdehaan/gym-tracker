@@ -345,7 +345,17 @@
   <div id="garminModal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.6); align-items:center; justify-content:center;">
     <div style="background:var(--bg-card, #1e1e1e); color:var(--text, #fff); padding:20px; border-radius:10px; max-width:850px; width:95%; max-height:90vh; overflow-y:auto; box-shadow:0 10px 25px rgba(0,0,0,0.3); border:1px solid var(--border);">
       <h3 style="margin-top:0;">⌚ Garmin Data Matchen & Verifiëren</h3>
-      
+    <!-- Modekeuze in #garminModal (plaats net boven #garminPasteSection) -->
+<div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+  <button type="button" id="btn-garmin-mode-intervals" onclick="switchGarminModalMode('intervals')"
+    style="flex:1; min-height:44px; padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:#2563eb; color:#fff; font-weight:700; cursor:pointer;">
+    🚴 Via Intervals.icu
+  </button>
+  <button type="button" id="btn-garmin-mode-paste" onclick="switchGarminModalMode('paste')"
+    style="flex:1; min-height:44px; padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:#2a2a2a; color:var(--text); font-weight:600; cursor:pointer;">
+    📋 Garmin tekst plakken
+  </button>
+</div>  
       <!-- Stap A: Plakken -->
       <div id="garminPasteSection">
         <!-- Workout Selector (verschijnt als er geen actieve sessie is) -->
@@ -366,7 +376,24 @@
       <!-- Stap B: Side-by-Side Exception Matcher -->
       <div id="garminReconcileSection" style="display:none;">
         <div id="reconcileAlertBox" style="margin-bottom:12px; padding:10px 14px; border-radius:6px; font-size:0.85rem; display:none;"></div>
-        
+        <!-- Vinkvakje net onder #reconcileAlertBox en boven de tabel -->
+<div style="margin-bottom:10px;">
+  <label for="garmin-include-transitions" style="display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 12px; background:#252525; border:1px solid var(--border); border-radius:8px; cursor:pointer; font-size:0.85rem; color:var(--text);">
+    <input type="checkbox" id="garmin-include-transitions" onchange="toggleGarminTransitions(this.checked)" style="width:20px; height:20px; flex-shrink:0; accent-color:#059669;">
+    <span>Toon wissel- en rustrondes (even laps / Roxzone) in de keuzelijst</span>
+  </label>
+</div>
+        <!-- Verdelen van 1 Garmin-ronde over meerdere stations + Undo-balk -->
+<div id="garminSplitPanel" style="display:none; margin-bottom:12px; padding:12px; background:#1b2230; border:1px solid #334155; border-radius:8px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+    <strong style="font-size:0.9rem; color:#f8fafc;">🔀 Ronde verdelen over stations</strong>
+    <button type="button" id="btn-garmin-undo-split" onclick="undoLastGarminSplit()"
+      style="display:none; min-height:44px; padding:8px 14px; border-radius:8px; border:1px solid #f59e0b; background:#451a03; color:#fde68a; font-weight:700; cursor:pointer;">
+      ↩ Ongedaan maken
+    </button>
+  </div>
+  <div id="garminSplitEditorBody" style="font-size:0.84rem; color:#cbd5e1;"></div>
+</div>
         <div style="max-height:50vh; overflow-y:auto; border:1px solid var(--border); border-radius:6px; margin-bottom:15px;">
           <table style="width:100%; border-collapse:collapse; font-size:0.85rem; text-align:left;">
             <thead style="background:rgba(255,255,255,0.05); position:sticky; top:0;">
@@ -1841,7 +1868,24 @@
             colLap += ` <span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; font-size:0.75rem;">⚠️ Korte lap (&lt;5s)</span>`;
           }
         }
+const hasNextSet = idx < reconciledMatches.length - 1 && Boolean(reconciledMatches[idx + 1] && reconciledMatches[idx + 1].set);
+        if (row.lap && row.set && hasNextSet) {
+          const checkedAttr = row.shareWithNext ? ' checked' : '';
+          const multiToggle = `
+            <label style="display:flex; align-items:center; gap:8px; min-height:44px; margin-top:8px; padding:6px 8px; background:#252525; border:1px solid var(--border); border-radius:6px; font-size:0.78rem; color:var(--text); cursor:pointer;">
+              <input type="checkbox" onchange="toggleShareLapWithNext(${idx}, this.checked)"${checkedAttr} style="width:20px; height:20px; flex-shrink:0;">
+              <span>Ook aan volgende set koppelen</span>
+            </label>
+          `;
 
+          const splitBtn = `
+            <button type="button" onclick="openSplitLapEditor(${idx}, 2)" style="min-height:44px; margin-top:6px; padding:8px 10px; border-radius:6px; border:1px solid #38bdf8; background:#0c4a6e; color:#e0f2fe; font-size:0.78rem; font-weight:600; cursor:pointer; width:100%;">
+              🔀 Verdeel over meerdere stations
+            </button>
+          `;
+
+          colLap += multiToggle + splitBtn;
+        }
         let colAction = '';
         if (row.set && row.lap) {
           colAction = `<span style="color:#2ed573; font-weight:bold;">✓ Gekoppeld</span>`;
@@ -1867,7 +1911,265 @@
         tbody.appendChild(tr);
       });
     }
+function toggleGarminTransitions(includeTransitions) {
+  try {
+    if (typeof renderEnhancedReconcileTable === 'function') {
+      renderEnhancedReconcileTable(Boolean(includeTransitions));
+    }
+  } catch (err) {
+    console.warn('Kon tabelweergave voor wisselrondes niet verversen:', err);
+  }
+}
+    // Snapshots voor ongedaan maken (stap voor stap terug)
+let garminSplitHistory = [];
+// Actieve verdeling per start-index van reconciledMatches: { startIdx, count, lapUid, parts: [{ durationSec, avgHr }] }
+let activeGarminSplits = {};
 
+function pushGarminSplitSnapshot() {
+  try {
+    garminSplitHistory.push({
+      matches: JSON.parse(JSON.stringify(reconciledMatches || [])),
+      splits: JSON.parse(JSON.stringify(activeGarminSplits || {}))
+    });
+    updateGarminUndoButton();
+  } catch (err) {
+    console.warn('Snapshot voor ongedaan maken mislukt:', err);
+  }
+}
+
+function updateGarminUndoButton() {
+  const btn = document.getElementById('btn-garmin-undo-split');
+  if (!btn) return;
+  btn.style.display = garminSplitHistory.length > 0 ? 'inline-flex' : 'none';
+  btn.style.alignItems = 'center';
+}
+
+function undoLastGarminSplit() {
+  if (!garminSplitHistory.length) return;
+  const prev = garminSplitHistory.pop();
+  reconciledMatches = prev.matches;
+  activeGarminSplits = prev.splits;
+  updateGarminUndoButton();
+  const panel = document.getElementById('garminSplitPanel');
+  if (panel) panel.style.display = 'none';
+  const incEl = document.getElementById('garmin-include-transitions');
+  renderEnhancedReconcileTable(incEl ? incEl.checked : false);
+}
+
+function estimateSetWorkKj(setObj) {
+  if (!setObj) return 0;
+  if (setObj.work_kj && Number(setObj.work_kj) > 0) return Number(setObj.work_kj);
+  try {
+    if (typeof calculateEnergyForLog === 'function') {
+      const calc = calculateEnergyForLog(setObj);
+      if (calc && Number(calc.work_kj) > 0) return Number(calc.work_kj);
+    }
+  } catch (err) {
+    // Fallback op 0 bij ontbrekende formule/data
+  }
+  return 0;
+}
+
+function proposeSplitForStations(lap, stationRows) {
+  const totalSec = Math.max(1, Math.round(Number((lap && (lap.durationSec || lap.seconds)) || 60)));
+  const baseHr = (lap && lap.avgHr) ? Math.round(Number(lap.avgHr)) : null;
+  const count = stationRows.length;
+
+  const weights = stationRows.map(function(r) {
+    const kj = estimateSetWorkKj(r && r.set);
+    return kj > 0 ? kj : 1;
+  });
+  const weightSum = weights.reduce(function(acc, w) { return acc + w; }, 0) || count;
+
+  let remainingSec = totalSec;
+  const rawDurations = weights.map(function(w, idx) {
+    if (idx === count - 1) return Math.max(1, remainingSec);
+    const d = Math.max(1, Math.round((totalSec * w) / weightSum));
+    remainingSec -= d;
+    return d;
+  });
+
+  // Zorg dat de som exact gelijk blijft aan totalSec
+  let diff = totalSec - rawDurations.reduce(function(a, b) { return a + b; }, 0);
+  let cursor = count - 1;
+  while (diff !== 0 && cursor >= 0) {
+    const nextVal = rawDurations[cursor] + (diff > 0 ? 1 : -1);
+    if (nextVal >= 1) {
+      rawDurations[cursor] = nextVal;
+      diff += (diff > 0 ? -1 : 1);
+    }
+    cursor--;
+  }
+
+  const avgWeight = weightSum / count;
+  return stationRows.map(function(r, idx) {
+    const dur = rawDurations[idx];
+    let propHr = null;
+    if (baseHr) {
+      const relIntensity = (weights[idx] / dur) / (avgWeight / (totalSec / count));
+      const delta = Math.max(-5, Math.min(6, Math.round((relIntensity - 1) * 8)));
+      propHr = Math.max(60, Math.min(220, baseHr + delta));
+    }
+    return {
+      durationSec: dur,
+      avgHr: propHr
+    };
+  });
+}
+
+function openSplitLapEditor(startIdx, countInput) {
+  const start = parseInt(startIdx, 10);
+  const maxAvailable = Math.max(2, (reconciledMatches || []).length - start);
+  const desiredCount = Math.min(maxAvailable, Math.max(2, parseInt(countInput || 2, 10) || 2));
+  const row = reconciledMatches[start];
+  if (!row || !row.lap) return;
+
+  const targetSlice = reconciledMatches.slice(start, start + desiredCount);
+  const proposedParts = proposeSplitForStations(row.lap, targetSlice);
+
+  activeGarminSplits[start] = {
+    startIdx: start,
+    count: desiredCount,
+    lap: Object.assign({}, row.lap),
+    parts: proposedParts
+  };
+
+  renderSplitLapEditor(start);
+}
+
+function renderSplitLapEditor(startIdx) {
+  const panel = document.getElementById('garminSplitPanel');
+  const body = document.getElementById('garminSplitEditorBody');
+  if (!panel || !body) return;
+
+  const splitCfg = activeGarminSplits[startIdx];
+  if (!splitCfg) {
+    panel.style.display = 'none';
+    return;
+  }
+
+  panel.style.display = 'block';
+  updateGarminUndoButton();
+
+  const totalLapSec = Math.round(Number(splitCfg.lap.durationSec || splitCfg.parts.reduce(function(s, p) { return s + Number(p.durationSec || 0); }, 0)));
+
+  let html =
+    '<div style="margin-bottom:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">' +
+      '<span>Bronronde: <strong>R' + splitCfg.lap.lapNumber + ' (' + splitCfg.lap.timeFormatted + ')</strong></span>' +
+      '<label style="display:inline-flex; align-items:center; gap:6px;">' +
+        '<span>Aantal stations:</span>' +
+        '<select onchange="openSplitLapEditor(' + startIdx + ', this.value)" style="min-height:44px; padding:6px 10px; border-radius:6px;">' +
+          [2, 3, 4, 5].filter(function(n) { return startIdx + n <= reconciledMatches.length; }).map(function(n) {
+            return '<option value="' + n + '"' + (n === splitCfg.count ? ' selected' : '') + '>' + n + ' stations</option>';
+          }).join('') +
+        '</select>' +
+      '</label>' +
+    '</div>';
+
+  splitCfg.parts.forEach(function(part, pIdx) {
+    const stRow = reconciledMatches[startIdx + pIdx];
+    const stName = (stRow && stRow.set) ? stRow.set.exerciseName : ('Station ' + (pIdx + 1));
+    html +=
+      '<div style="display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:8px; align-items:center; margin-bottom:8px; padding:8px; background:#0f172a; border-radius:6px;">' +
+        '<div><strong>' + (startIdx + pIdx + 1) + '. ' + stName + '</strong></div>' +
+        '<label style="display:flex; flex-direction:column; gap:4px; font-size:0.75rem;">' +
+          '<span>Tijd (sec)</span>' +
+          '<input type="number" min="1" value="' + part.durationSec + '" onchange="updateSplitPartValue(' + startIdx + ', ' + pIdx + ', \'durationSec\', this.value)" style="min-height:44px; padding:6px 8px; border-radius:6px;">' +
+        '</label>' +
+        '<label style="display:flex; flex-direction:column; gap:4px; font-size:0.75rem;">' +
+          '<span>Gem. HR (bpm)</span>' +
+          '<input type="number" min="40" max="230" value="' + (part.avgHr || '') + '" placeholder="-" onchange="updateSplitPartValue(' + startIdx + ', ' + pIdx + ', \'avgHr\', this.value)" style="min-height:44px; padding:6px 8px; border-radius:6px;">' +
+        '</label>' +
+      '</div>';
+  });
+
+  const sumSec = splitCfg.parts.reduce(function(s, p) { return s + (parseInt(p.durationSec, 10) || 0); }, 0);
+  html +=
+    '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px;">' +
+      '<span style="font-size:0.8rem; color:' + (sumSec === totalLapSec ? '#34d399' : '#fbbf24') + ';">' +
+        'Som deelblokken: <strong>' + sumSec + 's</strong> / Bronronde: <strong>' + totalLapSec + 's</strong>' +
+      '</span>' +
+      '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+        '<button type="button" onclick="applyGarminSplitAndShift(' + startIdx + ')" style="min-height:44px; padding:10px 14px; border-radius:8px; border:none; background:#059669; color:#fff; font-weight:700; cursor:pointer;">' +
+          '✓ Toepassen & latere ronden doorschuiven' +
+        '</button>' +
+        '<button type="button" onclick="closeSplitLapEditor()" style="min-height:44px; padding:10px 12px; border-radius:8px; border:1px solid #475569; background:#1e293b; color:#e2e8f0; cursor:pointer;">' +
+          'Sluiten' +
+        '</button>' +
+      '</div>' +
+    '</div>';
+
+  body.innerHTML = html;
+}
+
+function updateSplitPartValue(startIdx, partIdx, field, rawVal) {
+  const splitCfg = activeGarminSplits[startIdx];
+  if (!splitCfg || !splitCfg.parts[partIdx]) return;
+  if (field === 'durationSec') {
+    splitCfg.parts[partIdx].durationSec = Math.max(1, parseInt(rawVal, 10) || 1);
+  } else if (field === 'avgHr') {
+    const hr = parseInt(rawVal, 10);
+    splitCfg.parts[partIdx].avgHr = (!isNaN(hr) && hr > 0) ? hr : null;
+  }
+  renderSplitLapEditor(startIdx);
+}
+
+function closeSplitLapEditor() {
+  const panel = document.getElementById('garminSplitPanel');
+  if (panel) panel.style.display = 'none';
+}
+
+function formatSecToClock(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
+}
+
+function applyGarminSplitAndShift(startIdx) {
+  const splitCfg = activeGarminSplits[startIdx];
+  if (!splitCfg || !Array.isArray(reconciledMatches)) return;
+
+  pushGarminSplitSnapshot();
+
+  // Verzamel resterende niet-gebruikte laps na de gesplitste bronronde zodat latere ronden doorschuiven
+  const usedUid = splitCfg.lap ? splitCfg.lap._uid : null;
+  const allLaps = typeof getAnnotatedGarminLaps === 'function' ? getAnnotatedGarminLaps() : (parsedGarminLaps || []);
+  const startLapPos = allLaps.findIndex(function(l) { return l._uid === usedUid; });
+  const remainingLaps = startLapPos >= 0 ? allLaps.slice(startLapPos + 1) : [];
+
+  // Pas deelblokken toe op startIdx .. startIdx + count - 1
+  for (let i = 0; i < splitCfg.count; i++) {
+    const rowIdx = startIdx + i;
+    const part = splitCfg.parts[i];
+    if (reconciledMatches[rowIdx] && part) {
+      reconciledMatches[rowIdx].lap = Object.assign({}, splitCfg.lap, {
+        durationSec: part.durationSec,
+        seconds: part.durationSec,
+        timeFormatted: formatSecToClock(part.durationSec),
+        avgHr: part.avgHr,
+        isSplitPart: true,
+        splitIndex: i + 1,
+        splitTotal: splitCfg.count
+      });
+    }
+  }
+
+  // Schuif de overige ronden door naar de volgende stations/sets
+  let nextLapCursor = 0;
+  for (let r = startIdx + splitCfg.count; r < reconciledMatches.length; r++) {
+    if (reconciledMatches[r].set) {
+      reconciledMatches[r].lap = remainingLaps[nextLapCursor]
+        ? Object.assign({}, remainingLaps[nextLapCursor])
+        : null;
+      nextLapCursor++;
+    }
+  }
+
+  // Eventuele overgebleven ronden na alle sets behouden als extra rijen indien gewenst
+  const incEl = document.getElementById('garmin-include-transitions');
+  renderEnhancedReconcileTable(incEl ? incEl.checked : false);
+}
     function ignoreLap(index) {
       reconciledMatches[index].lap = null;
       renderReconcileTable(
